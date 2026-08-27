@@ -1,0 +1,166 @@
+/**
+ * CSS Personalizado para el Portal de Documentación Técnica Bizner GCP PRD
+ */
+
+:root {
+  --ifm-color-primary: #0066ff;
+  --ifm-color-primary-dark: #005ce6;
+  --ifm-color-primary-darker: #0057d9;
+  --ifm-color-primary-darkest: #0047b3;
+  --ifm-color-primary-light: #1a75ff;
+  --ifm-color-primary-lighter: #267cff;
+  --ifm-color-primary-lightest: #4d91ff;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 102, 255, 0.1);
+  --bizner-badge-bg: rgba(0, 102, 255, 0.1);
+  --bizner-border-color: rgba(0, 102, 255, 0.2);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #38bdf8;
+  --ifm-color-primary-dark: #1ea5df;
+  --ifm-color-primary-darker: #1595cc;
+  --ifm-color-primary-darkest: #0f749f;
+  --ifm-color-primary-light: #5dcbf9;
+  --ifm-color-primary-lighter: #70d2fa;
+  --ifm-color-primary-lightest: #a8e5fc;
+  --ifm-background-color: #0b1120;
+  --ifm-background-surface-color: #111827;
+  --docusaurus-highlighted-code-line-bg: rgba(56, 189, 248, 0.15);
+  --bizner-badge-bg: rgba(56, 189, 248, 0.15);
+  --bizner-border-color: rgba(56, 189, 248, 0.25);
+}
+
+/* Tipografía y márgenes generales */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Navbar enriquecida */
+.navbar {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme='dark'] .navbar {
+  background-color: rgba(11, 17, 32, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.navbar__title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Tablas técnicas estilizadas */
+table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.92rem;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+table th {
+  background-color: var(--ifm-color-emphasis-100);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+}
+
+[data-theme='dark'] table th {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+
+table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+/* Badges de estado técnicos */
+.badge-prd {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.badge-verified {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-critical {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.badge-high {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-family: var(--ifm-font-family-monospace);
+  background-color: var(--ifm-color-emphasis-200);
+}
+
+/* Mermaid Diagrams Container */
+.docusaurus-mermaid-container {
+  display: flex;
+  justify-content: center;
+  margin: 2rem 0;
+  padding: 1.25rem;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--bizner-border-color);
+  border-radius: 10px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Sidebar */
+.menu__link {
+  font-size: 0.92rem;
+  border-radius: 6px;
+}
+
+.menu__link--active {
+  font-weight: 600;
+}
+
+/* Code Blocks */
+pre code {
+  font-size: 0.88rem;
+}
