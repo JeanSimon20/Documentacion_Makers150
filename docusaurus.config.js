@@ -17,15 +17,15 @@ const config = {
   projectName: 'Documentacion_Makers150',
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
-
   i18n: {
     defaultLocale: 'es',
     locales: ['es'],
   },
-
   markdown: {
     mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
   },
 
   themes: ['@docusaurus/theme-mermaid'],
