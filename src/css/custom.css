@@ -1,166 +1,387 @@
 /**
- * CSS Personalizado para el Portal de Documentación Técnica Bizner GCP PRD
+ * CSS Personalizado — Portal de Documentación Bizner GCP PRD
+ * Diseño premium corporativo con glassmorphism, gradientes y micro-animaciones
  */
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+/* ============================================
+   DESIGN TOKENS - LIGHT MODE
+   ============================================ */
 :root {
-  --ifm-color-primary: #0066ff;
-  --ifm-color-primary-dark: #005ce6;
-  --ifm-color-primary-darker: #0057d9;
-  --ifm-color-primary-darkest: #0047b3;
-  --ifm-color-primary-light: #1a75ff;
-  --ifm-color-primary-lighter: #267cff;
-  --ifm-color-primary-lightest: #4d91ff;
-  --ifm-code-font-size: 92%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 102, 255, 0.1);
-  --bizner-badge-bg: rgba(0, 102, 255, 0.1);
-  --bizner-border-color: rgba(0, 102, 255, 0.2);
+  --ifm-color-primary: #2563eb;
+  --ifm-color-primary-dark: #1d4ed8;
+  --ifm-color-primary-darker: #1e40af;
+  --ifm-color-primary-darkest: #1e3a8a;
+  --ifm-color-primary-light: #3b82f6;
+  --ifm-color-primary-lighter: #60a5fa;
+  --ifm-color-primary-lightest: #93c5fd;
+
+  --ifm-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ifm-heading-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ifm-font-size-base: 16px;
+  --ifm-code-font-size: 90%;
+  --ifm-line-height-base: 1.7;
+  --ifm-heading-font-weight: 700;
+
+  --docusaurus-highlighted-code-line-bg: rgba(37, 99, 235, 0.08);
+
+  --bizner-accent: #06b6d4;
+  --bizner-accent-2: #8b5cf6;
+  --bizner-surface: #ffffff;
+  --bizner-surface-raised: #f8fafc;
+  --bizner-border: #e2e8f0;
+  --bizner-text-secondary: #64748b;
+  --bizner-glow: rgba(37, 99, 235, 0.15);
 }
 
+/* ============================================
+   DESIGN TOKENS - DARK MODE
+   ============================================ */
 [data-theme='dark'] {
-  --ifm-color-primary: #38bdf8;
-  --ifm-color-primary-dark: #1ea5df;
-  --ifm-color-primary-darker: #1595cc;
-  --ifm-color-primary-darkest: #0f749f;
-  --ifm-color-primary-light: #5dcbf9;
-  --ifm-color-primary-lighter: #70d2fa;
-  --ifm-color-primary-lightest: #a8e5fc;
-  --ifm-background-color: #0b1120;
+  --ifm-color-primary: #60a5fa;
+  --ifm-color-primary-dark: #3b82f6;
+  --ifm-color-primary-darker: #2563eb;
+  --ifm-color-primary-darkest: #1d4ed8;
+  --ifm-color-primary-light: #93c5fd;
+  --ifm-color-primary-lighter: #bfdbfe;
+  --ifm-color-primary-lightest: #dbeafe;
+
+  --ifm-background-color: #0a0f1e;
   --ifm-background-surface-color: #111827;
-  --docusaurus-highlighted-code-line-bg: rgba(56, 189, 248, 0.15);
-  --bizner-badge-bg: rgba(56, 189, 248, 0.15);
-  --bizner-border-color: rgba(56, 189, 248, 0.25);
+
+  --docusaurus-highlighted-code-line-bg: rgba(96, 165, 250, 0.12);
+
+  --bizner-accent: #22d3ee;
+  --bizner-accent-2: #a78bfa;
+  --bizner-surface: #111827;
+  --bizner-surface-raised: #1e293b;
+  --bizner-border: rgba(255, 255, 255, 0.08);
+  --bizner-text-secondary: #94a3b8;
+  --bizner-glow: rgba(96, 165, 250, 0.1);
 }
 
-/* Tipografía y márgenes generales */
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  letter-spacing: -0.01em;
+/* ============================================
+   GLOBAL TYPOGRAPHY
+   ============================================ */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/* Navbar enriquecida */
-.navbar {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  backdrop-filter: blur(12px);
-}
-
-[data-theme='dark'] .navbar {
-  background-color: rgba(11, 17, 32, 0.85);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.navbar__title {
-  font-weight: 700;
+h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Tablas técnicas estilizadas */
+h1 { font-weight: 800; }
+h2 { font-weight: 700; }
+h3 { font-weight: 600; }
+
+/* ============================================
+   NAVBAR
+   ============================================ */
+.navbar {
+  backdrop-filter: saturate(180%) blur(16px);
+  background-color: rgba(255, 255, 255, 0.8) !important;
+  border-bottom: 1px solid var(--bizner-border);
+  box-shadow: none;
+  transition: all 0.3s ease;
+}
+
+[data-theme='dark'] .navbar {
+  background-color: rgba(10, 15, 30, 0.85) !important;
+}
+
+.navbar__title {
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+}
+
+.navbar__link {
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: color 0.2s ease;
+}
+
+.navbar__link:hover {
+  color: var(--ifm-color-primary);
+}
+
+.navbar__link--active {
+  font-weight: 600;
+}
+
+/* ============================================
+   SIDEBAR
+   ============================================ */
+.menu__link {
+  font-size: 0.9rem;
+  border-radius: 8px;
+  padding: 6px 12px;
+  transition: all 0.15s ease;
+}
+
+.menu__link:hover {
+  background-color: var(--bizner-glow);
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 600;
+  background-color: var(--bizner-glow);
+  border-left: 3px solid var(--ifm-color-primary);
+  padding-left: 9px;
+}
+
+.menu__list-item-collapsible .menu__link {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--bizner-text-secondary);
+}
+
+/* ============================================
+   CONTENT AREA & DOCS
+   ============================================ */
+.markdown h1:first-child {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.markdown h2 {
+  margin-top: 2.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--bizner-border);
+}
+
+.markdown hr {
+  border-color: var(--bizner-border);
+  margin: 2.5rem 0;
+}
+
+/* ============================================
+   TABLES - Professional Data Tables
+   ============================================ */
 table {
   display: table;
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 1.5rem 0;
-  font-size: 0.92rem;
-  border-radius: 8px;
+  font-size: 0.88rem;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--bizner-border);
+}
+
+table thead tr {
+  background: linear-gradient(135deg, var(--ifm-color-primary), var(--bizner-accent-2));
 }
 
 table th {
-  background-color: var(--ifm-color-emphasis-100);
+  color: #ffffff !important;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.05em;
-  padding: 10px 14px;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  padding: 12px 16px;
+  border: none;
+  white-space: nowrap;
 }
 
-[data-theme='dark'] table th {
-  background-color: #1e293b;
-  color: #f1f5f9;
+[data-theme='dark'] table thead tr {
+  background: linear-gradient(135deg, #1e3a8a, #4c1d95);
 }
 
 table td {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--bizner-border);
+  vertical-align: top;
 }
 
-/* Badges de estado técnicos */
-.badge-prd {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  background-color: #10b981;
-  color: #ffffff;
+table tbody tr {
+  transition: background-color 0.15s ease;
 }
 
-.badge-verified {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+table tbody tr:hover {
+  background-color: var(--bizner-glow);
 }
 
-.badge-critical {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+table tbody tr:last-child td {
+  border-bottom: none;
 }
 
-.badge-high {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background-color: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+/* ============================================
+   CODE BLOCKS
+   ============================================ */
+pre {
+  border-radius: 10px !important;
+  border: 1px solid var(--bizner-border) !important;
 }
 
-.badge-tag {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.78rem;
-  font-family: var(--ifm-font-family-monospace);
-  background-color: var(--ifm-color-emphasis-200);
+code {
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 0.88em;
 }
 
-/* Mermaid Diagrams Container */
+/* ============================================
+   ADMONITIONS (Enhanced)
+   ============================================ */
+.alert {
+  border-radius: 10px;
+  border-left-width: 4px;
+  backdrop-filter: blur(8px);
+}
+
+/* ============================================
+   MERMAID DIAGRAMS
+   ============================================ */
 .docusaurus-mermaid-container {
   display: flex;
   justify-content: center;
   margin: 2rem 0;
-  padding: 1.25rem;
-  background: var(--ifm-background-surface-color);
-  border: 1px solid var(--bizner-border-color);
-  border-radius: 10px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  padding: 2rem;
+  background: var(--bizner-surface-raised);
+  border: 1px solid var(--bizner-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-/* Sidebar */
-.menu__link {
-  font-size: 0.92rem;
-  border-radius: 6px;
+/* ============================================
+   BADGES - Status indicators
+   ============================================ */
+.badge-prd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
 }
 
-.menu__link--active {
+.badge-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-/* Code Blocks */
-pre code {
+[data-theme='dark'] .badge-verified {
+  color: #34d399;
+}
+
+.badge-critical {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+[data-theme='dark'] .badge-critical {
+  color: #f87171;
+}
+
+.badge-high {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+[data-theme='dark'] .badge-high {
+  color: #fbbf24;
+}
+
+.badge-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 0.78rem;
+  font-family: var(--ifm-font-family-monospace);
+  background-color: var(--bizner-surface-raised);
+  border: 1px solid var(--bizner-border);
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+.footer {
+  border-top: 1px solid var(--bizner-border);
+}
+
+.footer__title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.footer__link-item {
   font-size: 0.88rem;
+  transition: color 0.2s ease;
+}
+
+/* ============================================
+   SCROLLBAR (Dark Mode)
+   ============================================ */
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: #0a0f1e;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+@media (max-width: 996px) {
+  .navbar__title {
+    font-size: 1rem;
+  }
+
+  table {
+    font-size: 0.82rem;
+  }
+
+  table th, table td {
+    padding: 8px 10px;
+  }
 }
