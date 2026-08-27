@@ -5,12 +5,12 @@
 const config = {
   title: 'Bizner GCP PRD',
   tagline: 'Portal Oficial de Arquitectura, Infraestructura y Operaciones Cloud',
-  favicon: 'img/favicon.ico',
+  favicon: 'img/logo.svg',
 
   // Set the production url of your site here
   url: 'https://jeansimon20.github.io',
   // Set the /<baseUrl>/ pathname under which your site is served
-  baseUrl: '/',
+  baseUrl: '/Documentacion_Makers150/',
 
   // GitHub pages deployment config.
   organizationName: 'JeanSimon20',
