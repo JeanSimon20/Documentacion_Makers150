@@ -1,58 +1,52 @@
 ---
 id: observabilidad
-title: Observabilidad, Monitoreo y Alertamiento
+title: Monitoreo y Alertas
 sidebar_label: 9. Observabilidad
-description: Tableros de control en Cloud Monitoring, políticas de alerta escalonadas y canales de notificación en Slack y Email.
+description: Cómo se vigila la salud de la plataforma, qué métricas se monitorean y a quién se notifica cuando algo falla.
 ---
 
-# Observabilidad, Monitoreo y Alertamiento
+# Monitoreo y Alertas
 
-La observabilidad del ecosistema Bizner se sustenta en la suite **Google Cloud Operations (Cloud Monitoring & Cloud Logging)** complementada con métricas profundas de base de datos a través de **Datadog DBM**.
-
----
-
-## 1. Dashboard General de Operaciones
-
-* **Nombre del Tablero:** `BIZNER - GENERAL`
-* **Dashboard ID:** `043bd476-4a2f-448b-b957-a3b213131207`
-* **Objetivo:** Proporcionar visibilidad en tiempo real del estado de salud de toda la infraestructura crítica de producción para los equipos de SRE y DevOps.
-
-### Métricas Principales Monitoreadas
-1. **Rendimiento de Cómputo Cloud Run:** Conteo de instancias activas por servicio, latencia de respuesta percentil 95 (P95) y volumen de solicitudes en ventanas móviles de 3 horas.
-2. **Salud de Bases de Datos Cloud SQL:** Estado binario (Up/Down) de las instancias `pe-makers150-pg-bizner-prd` y `pe-makers150-pg-bizner-pedidos-prd`.
-3. **Saturación de Disco:** Porcentaje de utilización de disco SSD con alertas visuales (Amarillo en 75%, Rojo en 85%).
-4. **Consumo de CPU y Memoria RAM:** Gráficas de utilización en percentil 95 para prevenir saturación por queries lentas.
-5. **Transacciones por Segundo (TPS):** Cálculo en tiempo real de transacciones concurrentes en PostgreSQL mediante la métrica PromQL:
-   ```text
-   rate(cloudsql_googleapis_com:database_postgresql_transaction_count[1m])
-   ```
+Bizner tiene un sistema de vigilancia que monitorea constantemente la salud de todos los servicios y bases de datos. Si algo se sale de lo normal, envía alertas automáticas al equipo.
 
 ---
 
-## 2. Malla de Alertas Activas (Cloud Monitoring)
+## 1. Dashboard Principal
 
-El proyecto cuenta con **más de 45 políticas de alerta escalonadas** configuradas para mitigar incidentes de forma proactiva:
+El tablero **"BIZNER - GENERAL"** muestra en tiempo real:
+
+- ⚡ **Rendimiento de servicios** — Cuántas instancias están activas, tiempo de respuesta y volumen de peticiones
+- 💚 **Estado de bases de datos** — Si están funcionando o caídas
+- 💽 **Uso de disco** — Porcentaje ocupado (alerta en 75% y 85%)
+- 🧠 **CPU y Memoria** — Utilización para detectar cuellos de botella
+- 📈 **Transacciones por segundo** — Cuántas operaciones están procesando las bases de datos
+
+---
+
+## 2. Sistema de Alertas
+
+El proyecto tiene **más de 45 alertas configuradas** que se activan automáticamente cuando algo supera los umbrales normales:
 
 ```mermaid
 flowchart TD
-    subgraph MetricSources["Fuentes de Métricas"]
-        SQL["Google Cloud SQL (Core & Pedidos)"]
-        CR["Google Cloud Run (43 Servicios)"]
+    subgraph MetricSources["📊 Fuentes"]
+        SQL["Bases de Datos"]
+        CR["43 Servicios Cloud Run"]
     end
 
-    subgraph Policies["Políticas de Alerta Escalonadas"]
-        P_CPU["CPU al 70%, 80%, 90% y 100%"]
-        P_MEM["Memoria RAM al 70% y 85%"]
-        P_CONN["Conexiones PostgreSQL (100+, 150+, 200+, 250+)"]
-        P_LAT["Latencia Facturación > 4000ms"]
-        P_WS["Concurrencia WebSockets > 600 / > 999"]
-        P_SCALE["Escalamiento Máximo (2.5, 3.5, 4.5 inst)"]
+    subgraph Policies["⚠️ Alertas"]
+        P_CPU["CPU alta"]
+        P_MEM["Memoria alta"]
+        P_CONN["Muchas conexiones"]
+        P_LAT["Latencia elevada"]
+        P_WS["WebSockets saturados"]
+        P_SCALE["Escalamiento inusual"]
     end
 
-    subgraph Channels["Canales de Notificación"]
-        Slack1["Slack: #alertas-devops (Makers150)"]
-        Slack2["Slack: #developers (Gestiona APP)"]
-        Emails["Correos de Guardia DevSecOps"]
+    subgraph Channels["📢 Notificación"]
+        Slack1["Slack: #alertas-devops"]
+        Slack2["Slack: #developers"]
+        Emails["Correos de guardia"]
     end
 
     SQL --> P_CPU & P_MEM & P_CONN
@@ -61,28 +55,22 @@ flowchart TD
     P_CPU & P_MEM & P_CONN & P_LAT & P_WS & P_SCALE --> Channels
 ```
 
-### Detalle de Umbrales de Alerta
+### Umbrales configurados
 
-| Componente | Métrica Monitoreada | Umbrales Escalonados | Nivel de Severidad |
-| :--- | :--- | :--- | :--- |
-| **Cloud SQL** | Utilización de CPU | `70%` (Warning), `80%` (High), `90%` (Critical), `100%` (Emergency) | Escalonado |
-| **Cloud SQL** | Utilización de Memoria RAM | `70%` (Warning), `85%` (Critical) | Alto / Crítico |
-| **Cloud SQL** | Conexiones PostgreSQL activas | `100+`, `150+`, `200+`, `250+` conexiones simultáneas | Alto / Crítico |
-| **Cloud Run** | Latencia de Facturación | `> 4000 ms` de tiempo de respuesta | Crítico |
-| **Cloud Run** | Sockets Concurrencia | `> 600 req` y `> 999 req` concurrentes en WebSocket | Alto |
-| **Cloud Run** | Escalamiento de Instancias | `2.5`, `3.5` y `4.5` instancias promedio sostenidas | Informativo / Alto |
+| ¿Qué se vigila? | Niveles de alerta | Severidad |
+| :--- | :--- | :--- |
+| **CPU de bases de datos** | 70% → 80% → 90% → 100% | Escalonada |
+| **Memoria de bases de datos** | 70% → 85% | Alta / Crítica |
+| **Conexiones simultáneas** | 100 → 150 → 200 → 250 | Alta / Crítica |
+| **Latencia del Facturador** | Más de 4 segundos | Crítica |
+| **WebSockets concurrentes** | Más de 600 / Más de 999 | Alta |
+| **Instancias activas** | 2.5 → 3.5 → 4.5 promedio sostenido | Informativa / Alta |
 
 ---
 
-## 3. Canales de Notificación Verificados
+## 3. ¿A Quién se Notifica?
 
-Cuando se activa una condición de alerta, las notificaciones se envían inmediatamente a los siguientes canales:
+Cuando una alerta se activa, se avisa inmediatamente por:
 
-* **Canales de Slack:**
-  * `#alertas-devops` (Equipo de Infraestructura y SRE de Makers150)
-  * `#developers` (Equipo de Desarrollo de Gestiona APP)
-* **Listas de Notificación por Correo Electrónico:**
-  * `devsecops@makers150.com`
-  * `tl.bizner.ext@makers150.com`
-  * `anthony.luyo.ext@makers150.com`
-  * `diego.chavez@makers150.com`
+- 💬 **Slack** — Canales `#alertas-devops` (Infraestructura) y `#developers` (Desarrollo)
+- 📧 **Correo** — Equipo DevSecOps y líderes técnicos de guardia

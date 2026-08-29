@@ -1,83 +1,88 @@
 ---
 id: pedidos-orquestador
-title: Orquestador de Pedidos B2B/B2C
+title: Orquestador de Pedidos
 sidebar_label: Orquestador de Pedidos
-description: Ficha técnica del microservicio orquestador central de compras y pedidos en Cloud Run.
+description: El servicio central que coordina todas las compras en el marketplace de Bizner Pedidos.
 ---
 
-# Módulo Orquestador de Pedidos (`bizner-pedidos-njs-back-order-prd`)
+# Orquestador de Pedidos
 
-El microservicio `bizner-pedidos-njs-back-order-prd` es el orquestador principal del marketplace de Bizner Pedidos. Es responsable de procesar los flujos de compra, coordinar la validación distribuida con la malla de microservicios gRPC, registrar la transacción contable y disparar los eventos de notificación.
-
----
-
-## 1. Ficha Técnica
-
-* **Nombre del Servicio:** `bizner-pedidos-njs-back-order-prd`
-* **Tipo de Cómputo:** Google Cloud Run (Serverless Container)
-* **Plataforma / Runtime:** Node.js (REST HTTP API + gRPC Client)
-* **Región:** `us-east1`
-* **Dimensionamiento:** **2.0 vCPU / 8192 MB (8 GB) RAM**
-* **Política de Instancias:** `minScale: 1` (instancia en caliente permanente para eliminar cold starts), `maxScale: 8`
-* **Protección Perimetral:** Google reCAPTCHA Enterprise integrado contra ataques de bots en compras masivas
-* **Revisión Productiva Activa:** `bizner-pedidos-njs-back-order-prd-00054-p98`
+El **Orquestador** es el servicio central del marketplace de Bizner Pedidos. Cuando alguien hace una compra, este servicio se encarga de coordinar todo: validar la identidad, verificar stock, revisar crédito, registrar la orden y enviar la confirmación.
 
 ---
 
-## 2. Flujo de Orquestación de una Compra
+## 1. Datos del Servicio
+
+| Dato | Valor |
+| :--- | :--- |
+| **Nombre** | `bizner-pedidos-njs-back-order-prd` |
+| **Tipo** | Cloud Run (contenedor serverless) |
+| **Lenguaje** | Node.js (REST + gRPC) |
+| **Región** | `us-east1` |
+| **Recursos** | **2 vCPU / 8 GB RAM** (el más potente de la plataforma) |
+| **Instancias** | Mínimo 1 siempre activa, máximo 8 |
+| **Seguridad** | reCAPTCHA Enterprise contra bots |
+
+:::note ¿Por qué siempre hay 1 instancia activa?
+Para eliminar el "cold start" — que la primera petición no tenga que esperar a que se levante un contenedor desde cero.
+:::
+
+---
+
+## 2. Flujo de una Compra
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Comprador as Dueño Ferretería (App/Web)
-    participant OrderMS as bizner-pedidos-back-order-prd
-    participant AuthMS as Auth Service (gRPC :5000)
-    participant ProdMS as Product Service (gRPC :5000)
-    participant CustMS as Customer Service (gRPC :5000)
-    participant DB as Cloud SQL Pedidos HA (order)
-    participant FS as Cloud Firestore (Mail Queue)
+    actor Comprador as Ferretero (App/Web)
+    participant Order as Orquestador
+    participant Auth as Autenticación
+    participant Prod as Productos
+    participant Cust as Clientes
+    participant DB as Base de Datos
+    participant FS as Cola de Correos
 
-    Comprador->>OrderMS: POST /api/v1/orders/checkout
-    OrderMS->>AuthMS: Validar Token JWT (gRPC)
-    AuthMS-->>OrderMS: Token Válido (Tenant & User ID)
+    Comprador->>Order: Solicita checkout
+    Order->>Auth: ¿Token válido?
+    Auth-->>Order: Sí, usuario verificado
     
-    par Validación Paralela de Stock y Crédito
-        OrderMS->>ProdMS: Verificar stock y reservar ítems (gRPC)
-        ProdMS-->>OrderMS: Stock reservado con éxito
-        OrderMS->>CustMS: Validar límites de crédito y estado fiscal (gRPC)
-        CustMS-->>OrderMS: Crédito aprobado
+    par Validación en paralelo
+        Order->>Prod: ¿Hay stock suficiente?
+        Prod-->>Order: Stock reservado ✅
+        Order->>Cust: ¿Tiene crédito aprobado?
+        Cust-->>Order: Crédito OK ✅
     end
 
-    OrderMS->>DB: Registrar orden y detalle en tabla `order` (PostgreSQL)
-    OrderMS->>FS: Insertar documento en `bizner-mail-sender-prd`
-    Note over FS: Dispara Cloud Function de notificación
-    OrderMS-->>Comprador: 201 Created (Order ID confirmada)
+    Order->>DB: Registra la orden
+    Order->>FS: Encola correo de confirmación
+    Note over FS: Se dispara el envío automático
+    Order-->>Comprador: Pedido confirmado 🎉
 ```
 
 ---
 
-## 3. Malla de Clientes gRPC Conectados
+## 3. Servicios con los que se Comunica
 
-El servicio interactúa en tiempo real con 11 endpoints gRPC desplegados internamente en Cloud Run:
+El orquestador consulta en tiempo real a **11 microservicios** usando gRPC:
 
-| Endpoint gRPC Interno | Puerto | Función Consultada |
-| :--- | :--- | :--- |
-| `bizner-pedidos-njs-back-auth-prd-grpc-...:5000` | `5000` | Verificación de claims y roles de usuario. |
-| `bizner-pedidos-njs-back-product-prd-grpc-...:5000` | `5000` | Precios, unidades de embalaje y stock disponible. |
-| `bizner-pedidos-njs-back-cart-prd-grpc-...:5000` | `5000` | Persistencia y limpieza de carritos activos. |
-| `bizner-pedidos-njs-back-customer-prd-grpc-...:5000` | `5000` | Datos de cliente, líneas de crédito y RUC. |
-| `bizner-pedidos-njs-back-store-prd-grpc-...:5000` | `5000` | Sucursal despachadora y tiempos de entrega. |
-| `bizner-pedidos-njs-back-zone-prd-grpc-...:5000` | `5000` | Polígonos de reparto y cálculo de fletes. |
-| `bizner-pedidos-njs-back-company-prd-grpc-...:5000` | `5000` | Datos de la empresa distribuidora. |
-| `bizner-pedidos-njs-back-marketing-prd-grpc-...:5000` | `5000` | Cupones de descuento y promociones activas. |
-| `bizner-pedidos-njs-back-common-data-prd-grpc-...:5000` | `5000` | Parámetros maestros de moneda y ubigeos. |
-| `bizner-pedidos-njs-back-notification-grpc-...:5000` | `5000` | Emisión de alertas push móviles. |
-| `bizner-pedidos-njs-back-user-prd-grpc-...:5000` | `5000` | Auditoría de usuarios operadores. |
+| Servicio | ¿Qué consulta? |
+| :--- | :--- |
+| 🔑 **Autenticación** | Verifica identidad y permisos del usuario |
+| 📦 **Productos** | Precios, stock y unidades de embalaje |
+| 🛒 **Carritos** | Persiste y limpia carritos activos |
+| 👤 **Clientes** | Datos fiscales, RUC y líneas de crédito |
+| 🏪 **Sucursales** | Tienda despachadora y tiempos de entrega |
+| 📍 **Zonas** | Polígonos de reparto y cálculo de fletes |
+| 🏢 **Empresas** | Datos de la empresa distribuidora |
+| 🎯 **Marketing** | Cupones y promociones activas |
+| 📋 **Datos maestros** | Monedas, ubigeos y parámetros |
+| 🔔 **Notificaciones** | Alertas push móviles |
+| 👥 **Usuarios** | Auditoría de operadores |
 
 ---
 
-## 4. Persistencia y Caché
+## 4. Almacenamiento
 
-* **Base de Datos Principal:** Instancia `pe-makers150-pg-bizner-pedidos-prd`, base de datos `order`.
-* **Caché en Memoria:** Conexión a Redis (`PEDIDOS_REDIS_HOST:6379`) para aceleración de catálogos frecuentes y locks de concurrencia.
-* **Cola NoSQL:** Escribe en `bizner-mail-sender-prd` en Cloud Firestore para desacoplar el envío de correos transaccionales.
+- **Base de datos:** `order` en la instancia de Cloud SQL Pedidos (Alta Disponibilidad)
+- **Caché:** Redis para acelerar consultas frecuentes y manejar concurrencia
+- **Cola de correos:** Firestore para desacoplar el envío de emails transaccionales

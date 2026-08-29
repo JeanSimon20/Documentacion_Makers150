@@ -1,34 +1,33 @@
 ---
 id: backups-recuperacion
-title: Backups y Recuperación ante Desastres (DRP)
+title: Backups y Recuperación ante Desastres
 sidebar_label: 10. Backups y DRP
-description: Estrategia multicapa de respaldo, Point-in-Time Recovery, snapshots diarios, exportaciones SQL y matriz RPO/RTO.
+description: Cómo se respaldan los datos, con qué frecuencia, y cuánto se tarda en recuperar la información si algo falla.
 ---
 
-# Backups y Recuperación ante Desastres (DRP)
+# Backups y Recuperación ante Desastres
 
-La continuidad del negocio y la integridad de los datos de Bizner en producción se fundamentan en una **estrategia de tres capas de respaldo complementarias**, garantizando ventanas mínimas de pérdida de datos (RPO) y tiempos óptimos de recuperación (RTO).
+Los datos de Bizner están protegidos por **3 capas de respaldo complementarias**. Si algo falla — un error de código, un disco que se corrompe, o un desastre mayor — hay formas de recuperar la información con pérdida mínima.
 
 ---
 
-## 1. Arquitectura de Respaldos
+## 1. Las 3 Capas de Protección
 
 ```mermaid
 flowchart TD
-    subgraph Fuentes["Bases de Datos de Producción"]
-        SQL_Core["Cloud SQL Core\n(pe-makers150-pg-bizner-prd)"]
-        SQL_Ped["Cloud SQL Pedidos HA\n(pe-makers150-pg-bizner-pedidos-prd)"]
+    subgraph Fuentes["🗄️ Bases de Datos"]
+        SQL_Core["Core\n(Facturación)"]
+        SQL_Ped["Pedidos\n(Marketplace)"]
     end
 
-    subgraph Mecanismos["Mecanismos de Respaldo"]
-        Snap_Diario["Snapshots Gestionados Diarios\n(05:00 / 06:00 UTC - Retención 7 días)"]
-        PITR_WAL["Point-in-Time Recovery (PITR)\n(Logs WAL continuos en GCS)"]
-        Export_Cron["Exportación Semanal SQL Admin API\n(Lunes 02:00 UTC - Archivos .sql.gz)"]
+    subgraph Mecanismos["🛡️ Mecanismos de Respaldo"]
+        Snap_Diario["📸 Snapshots Diarios\n(Cada noche, retención 7 días)"]
+        PITR_WAL["⏱️ Recuperación al Segundo\n(PITR - Solo Pedidos)"]
+        Export_Cron["💾 Exportación Semanal\n(Cada lunes a Cloud Storage)"]
     end
 
-    subgraph Destinos["Almacenamiento Seguro"]
-        GCS_Bucket["Bucket GCS:\nmakers-db-backups-prd"]
-        GCS_Archive["Bucket GCS:\npe-makers150-bizner-prd-sql-backups"]
+    subgraph Destinos["📦 Almacenamiento"]
+        GCS_Bucket["Bucket:\nmakers-db-backups-prd"]
     end
 
     SQL_Core --> Snap_Diario & Export_Cron
@@ -36,43 +35,45 @@ flowchart TD
 
     Export_Cron --> GCS_Bucket
     PITR_WAL --> GCS_Bucket
-    GCS_Bucket -.-> GCS_Archive
 ```
 
 ---
 
-## 2. Los Tres Mecanismos de Protección
+## 2. Explicación de Cada Mecanismo
 
-### 1. Point-in-Time Recovery (PITR)
-* **Aplica a:** `pe-makers150-pg-bizner-pedidos-prd` (Instancia de Pedidos).
-* **Cómo funciona:** Los registros de transacciones Write-Ahead Logging (WAL) de PostgreSQL se transmiten continuamente a Cloud Storage.
-* **Capacidad:** Permite clonar o restaurar la base de datos al estado exacto de **cualquier segundo de los últimos 7 días**, ideal para corregir errores lógicos de aplicación o eliminaciones accidentales.
+### ⏱️ Recuperación al Segundo (PITR)
 
-### 2. Snapshots Automáticos Gestionados por Cloud SQL
-* **Aplica a:** Ambas instancias (`pg-bizner-prd` y `pg-bizner-pedidos-prd`).
-* **Horario de Ejecución:**
-  * Pedidos: Diario a las `05:00 UTC` (Medianoche PE).
-  * Core / Facturación: Diario a las `06:00 UTC` (01:00 AM PE).
-* **Retención:** 7 copias diarias continuas.
-* **Propósito:** Restauraciones rápidas in-place en caso de corrupción completa de la instancia.
+- **¿Qué es?** Permite restaurar la base de datos al estado exacto de **cualquier segundo de los últimos 7 días**
+- **¿Dónde aplica?** Solo en la instancia de Pedidos (la de Alta Disponibilidad)
+- **¿Cuándo se usa?** Errores en scripts de migración, eliminaciones accidentales, bugs de software
+- **¿Cómo funciona?** Los registros de transacciones se transmiten continuamente a Cloud Storage
 
-### 3. Exportaciones Lógicas Semanales a Cloud Storage
-* **Aplica a:** Ambas instancias de base de datos.
-* **Horario:** Lunes a las `02:00 UTC` mediante llamadas automáticas a la Cloud SQL Admin API.
-* **Destino:** Bucket `makers-db-backups-prd` y repositorio histórico `pe-makers150-bizner-prd-sql-backups`.
-* **Formato:** Archivos `.sql.gz` comprimidos y cifrados con llaves gestionadas por Google.
-* **Propósito:** Resguardo de largo plazo, portabilidad y auditorías externas.
+### 📸 Snapshots Automáticos
+
+- **¿Qué es?** Una "foto" completa de la base de datos tomada automáticamente cada noche
+- **¿Dónde aplica?** Ambas instancias (Core y Pedidos)
+- **Horario:** Pedidos a las 05:00 UTC / Core a las 06:00 UTC
+- **Retención:** 7 copias diarias
+- **¿Cuándo se usa?** Corrupción completa de la instancia o falla de disco
+
+### 💾 Exportaciones Semanales
+
+- **¿Qué es?** Un archivo `.sql.gz` comprimido y cifrado con toda la base de datos
+- **¿Dónde aplica?** Ambas instancias
+- **Horario:** Cada lunes a las 02:00 UTC
+- **Destino:** Buckets de Cloud Storage
+- **¿Cuándo se usa?** Reconstrucción en otro proyecto, migración o auditorías externas
 
 ---
 
-## 3. Matriz de Objetivos de Recuperación (RPO y RTO)
+## 3. ¿Cuántos datos puedo perder? (RPO y RTO)
 
-| Nivel de Protección | Mecanismo | RPO (Pérdida Máxima de Datos) | RTO (Tiempo Estimado de Recuperación) | Escenario de Aplicación |
+| Nivel | Mecanismo | Pérdida máxima | Tiempo de recuperación | Escenario |
 | :--- | :--- | :--- | :--- | :--- |
-| **Transaccional (Pedidos)** | **Point-in-Time Recovery (PITR)** | **&lt; 1 minuto** (Continuo) | 15 - 30 minutos | Error en script de migración, corrupción de registros, bug de software. |
-| **Diario (Ambas Instancias)** | **Cloud SQL Managed Snapshots** | **&lt; 24 horas** (Diario) | 10 - 20 minutos | Falla física en zona, corrupción de disco subyacente. |
-| **Histórico / Dumps** | **SQL Dumps en Cloud Storage** | **7 días** (Semanal) | 30 - 60 minutos | Reconstrucción en otro proyecto o proveedor, auditoría tributaria. |
+| 🟢 **Mejor** | PITR | **< 1 minuto** | 15-30 min | Error de código, datos borrados por accidente |
+| 🟡 **Bueno** | Snapshots | **< 24 horas** | 10-20 min | Falla física de zona o corrupción de disco |
+| 🟠 **Básico** | Exportaciones | **Hasta 7 días** | 30-60 min | Reconstrucción total, auditoría tributaria |
 
-:::important Procedimiento de Restauración
-Toda restauración desde Snapshot o PITR debe ejecutarse preferentemente hacia una **nueva instancia temporal** de Cloud SQL para validar la integridad de las tablas antes de conmutar el tráfico productivo.
+:::important Buena práctica
+Siempre restaurar hacia una **instancia temporal nueva** primero, validar que los datos estén correctos, y recién entonces conmutar el tráfico productivo.
 :::

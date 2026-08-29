@@ -11,7 +11,7 @@ const sidebars = {
     {
       type: 'doc',
       id: 'arquitectura',
-      label: '2. Arquitectura Global',
+      label: '2. Arquitectura',
     },
     {
       type: 'doc',
@@ -20,7 +20,7 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: '4. Servicios y Componentes',
+      label: '4. Servicios',
       collapsible: true,
       collapsed: false,
       items: [
@@ -33,32 +33,32 @@ const sidebars = {
     {
       type: 'doc',
       id: 'bases-de-datos',
-      label: '5. Bases de Datos (Cloud SQL)',
+      label: '5. Bases de Datos',
     },
     {
       type: 'doc',
       id: 'seguridad-iam',
-      label: '6. Seguridad e IAM',
+      label: '6. Seguridad',
     },
     {
       type: 'doc',
       id: 'networking',
-      label: '7. Networking e Infraestructura',
+      label: '7. Red y Conectividad',
     },
     {
       type: 'doc',
       id: 'cicd-despliegues',
-      label: '8. CI/CD y Despliegues',
+      label: '8. Despliegues',
     },
     {
       type: 'doc',
       id: 'observabilidad',
-      label: '9. Observabilidad y Alertas',
+      label: '9. Monitoreo y Alertas',
     },
     {
       type: 'doc',
       id: 'backups-recuperacion',
-      label: '10. Backups y Recuperación (DRP)',
+      label: '10. Backups y Recuperación',
     },
     {
       type: 'doc',
@@ -68,7 +68,7 @@ const sidebars = {
     {
       type: 'doc',
       id: 'dependencias-integraciones',
-      label: '12. Dependencias e Integraciones',
+      label: '12. Integraciones Externas',
     },
     {
       type: 'doc',
@@ -78,7 +78,7 @@ const sidebars = {
     {
       type: 'doc',
       id: 'glosario',
-      label: '14. Glosario Técnico',
+      label: '14. Glosario',
     },
   ],
 };

@@ -10,31 +10,30 @@ function HomepageHeader() {
     <header className={clsx('hero', styles.heroBanner)}>
       <div className="container">
         <div className={styles.heroEyebrow}>
-          ☁️ Documentación Técnica Oficial — Producción (PRD)
+          ☁️ Documentación Oficial — Entorno de Producción
         </div>
 
         <h1 className={styles.heroTitle}>
-          Bizner en Google Cloud Platform
+          Bizner en Google Cloud
         </h1>
 
         <p className={styles.heroSubtitle}>
-          Guía completa de arquitectura, infraestructura serverless, bases de datos, 
-          seguridad y operaciones del ecosistema de producción 
-          <strong> pe-makers150-prd-bizner-gcp</strong>.
+          Todo lo que necesitas saber sobre la arquitectura, los servicios 
+          y las operaciones del ecosistema Bizner en la nube.
         </p>
 
         <div className={styles.badgeContainer}>
           <span className={styles.metaBadge}>
-            🟢 <strong>PRD</strong>&nbsp;Producción
+            🟢 Producción
           </span>
           <span className={styles.metaBadge}>
-            📍 <code>us-east1</code>
+            📍 Región US East
           </span>
           <span className={styles.metaBadge}>
             🐘 PostgreSQL 16
           </span>
           <span className={styles.metaBadge}>
-            ✅ Datos 100% Verificados
+            ✅ Verificado
           </span>
         </div>
 
@@ -57,12 +56,12 @@ function HomepageHeader() {
 
 function StatsBar() {
   const stats = [
-    { value: '43', label: 'Servicios Cloud Run' },
-    { value: '2', label: 'Instancias Cloud SQL' },
-    { value: '14', label: 'Bases de Datos' },
-    { value: '45+', label: 'Secretos Cifrados' },
-    { value: '45+', label: 'Alertas Activas' },
-    { value: '<1m', label: 'RPO con PITR' },
+    { value: '43', label: 'Servicios en la Nube' },
+    { value: '2', label: 'Bases de Datos' },
+    { value: '14', label: 'Esquemas Separados' },
+    { value: '45+', label: 'Secretos Protegidos' },
+    { value: '45+', label: 'Alertas Configuradas' },
+    { value: '<1m', label: 'Recuperación Mínima' },
   ];
 
   return (
@@ -86,22 +85,22 @@ function PillarsSection() {
     {
       number: '01',
       title: '¿Qué es Bizner?',
-      text: 'Bizner es un ecosistema SaaS empresarial con dos pilares: Bizner Core para facturación electrónica certificada ante SUNAT (Perú) y gestión de clientes; y Bizner Pedidos, un marketplace B2B/B2C para abastecimiento de ferreterías y distribuidores.',
+      text: 'Un ecosistema de software en la nube con dos pilares: facturación electrónica certificada ante SUNAT y un marketplace de pedidos para ferreterías y distribuidores en Perú.',
     },
     {
       number: '02',
-      title: '¿Qué es el proyecto GCP?',
-      text: 'El proyecto pe-makers150-prd-bizner-gcp es el entorno productivo en Google Cloud. Implementa una arquitectura 100% serverless en Cloud Run, bases de datos PostgreSQL 16 con réplica HA y aislamiento dentro de una Shared VPC corporativa.',
+      title: '¿Dónde vive?',
+      text: 'Todo corre en Google Cloud Platform. Los servicios se escalan solos según la demanda, las bases de datos tienen respaldo automático y la red está protegida por capas de seguridad.',
     },
     {
       number: '03',
-      title: '¿Qué contiene este portal?',
-      text: 'La referencia técnica verificada: inventario de 43 microservicios, topología de bases de datos con PITR, gestión de 45+ secretos, networking, pipeline CI/CD Blue/Green, más de 45 alertas escalonadas y la estrategia de recuperación ante desastres.',
+      title: '¿Qué encuentro aquí?',
+      text: 'La guía completa: cómo está armada la arquitectura, qué servicios existen, cómo se protegen los datos, cómo se despliega nuevo código y cómo se monitorea todo.',
     },
     {
       number: '04',
-      title: '¿Cómo navegar?',
-      text: 'Usa la barra lateral izquierda para seguir el flujo ordenado del 1 al 14, explora los diagramas Mermaid interactivos en cada sección, o salta directamente a los módulos que necesites desde la sección de accesos rápidos debajo.',
+      title: '¿Cómo navego?',
+      text: 'Usa el menú lateral para ir en orden del 1 al 14, o salta directo a lo que necesites desde los accesos rápidos de abajo. Cada sección tiene diagramas visuales para facilitar la comprensión.',
     },
   ];
 
@@ -109,9 +108,9 @@ function PillarsSection() {
     <section className={styles.pillarSection}>
       <div className="container">
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Orientación del Portal</h2>
+          <h2 className={styles.sectionTitle}>Antes de Empezar</h2>
           <p className={styles.sectionSubtitle}>
-            Comprende el ecosistema Bizner en Google Cloud antes de sumergirte en los detalles técnicos
+            Entiende el contexto general antes de sumergirte en cada sección
           </p>
         </div>
         <div className={styles.cardsGrid}>
@@ -130,27 +129,27 @@ function PillarsSection() {
 
 function QuickLinksSection() {
   const modules = [
-    { icon: '📋', title: 'Información General', desc: 'Project ID, organización, regiones y APIs habilitadas en GCP.', to: '/docs/informacion-general' },
-    { icon: '🏗️', title: 'Arquitectura Global', desc: 'Diagrama de 6 capas y flujo de extremo a extremo.', to: '/docs/arquitectura' },
-    { icon: '📦', title: 'Inventario de Recursos', desc: 'Cloud Run, Cloud SQL, VMs, Storage y Registries.', to: '/docs/inventario-recursos' },
-    { icon: '🧾', title: 'Facturador Electrónico', desc: 'SUNAT, firma UBL 2.1, CDRs y flujo de comprobantes.', to: '/docs/servicios-componentes/facturador' },
-    { icon: '🛒', title: 'Orquestador de Pedidos', desc: 'Marketplace B2B/B2C con malla gRPC de 11 servicios.', to: '/docs/servicios-componentes/pedidos-orquestador' },
-    { icon: '⚙️', title: 'Automatización (n8n)', desc: 'Motor de flujos, Cloud Run Jobs y Cloud Functions.', to: '/docs/servicios-componentes/n8n-automatizacion' },
-    { icon: '🗄️', title: 'Bases de Datos', desc: 'PostgreSQL 16, Regional HA, PITR y 14 DBs segregadas.', to: '/docs/bases-de-datos' },
-    { icon: '🔐', title: 'Seguridad e IAM', desc: 'Service Accounts, menor privilegio y 45+ secretos.', to: '/docs/seguridad-iam' },
-    { icon: '🌐', title: 'Networking', desc: 'Cloud DNS, Load Balancers, Shared VPC y firewall.', to: '/docs/networking' },
-    { icon: '🚀', title: 'CI/CD y Despliegues', desc: 'Azure DevOps, Artifact Registry y Blue/Green.', to: '/docs/cicd-despliegues' },
-    { icon: '📊', title: 'Observabilidad', desc: 'Dashboard BIZNER, 45+ alertas y canales Slack.', to: '/docs/observabilidad' },
-    { icon: '💾', title: 'Backups y DRP', desc: 'Matriz RPO/RTO, snapshots y dumps en Cloud Storage.', to: '/docs/backups-recuperacion' },
+    { icon: '📋', title: 'Información General', desc: 'Datos del proyecto, regiones y servicios habilitados.', to: '/docs/informacion-general' },
+    { icon: '🏗️', title: 'Arquitectura', desc: 'Cómo están conectados todos los componentes.', to: '/docs/arquitectura' },
+    { icon: '📦', title: 'Inventario', desc: 'Lista completa de servidores, bases de datos y almacenamiento.', to: '/docs/inventario-recursos' },
+    { icon: '🧾', title: 'Facturación Electrónica', desc: 'Cómo funciona la emisión de comprobantes ante SUNAT.', to: '/docs/servicios-componentes/facturador' },
+    { icon: '🛒', title: 'Pedidos', desc: 'El sistema de compras para ferreterías y distribuidores.', to: '/docs/servicios-componentes/pedidos-orquestador' },
+    { icon: '⚙️', title: 'Automatización', desc: 'Flujos automáticos, tareas programadas y envío de correos.', to: '/docs/servicios-componentes/n8n-automatizacion' },
+    { icon: '🗄️', title: 'Bases de Datos', desc: 'PostgreSQL 16 con alta disponibilidad y backups continuos.', to: '/docs/bases-de-datos' },
+    { icon: '🔐', title: 'Seguridad', desc: 'Quién tiene acceso a qué y cómo se protegen las credenciales.', to: '/docs/seguridad-iam' },
+    { icon: '🌐', title: 'Red', desc: 'Dominios, balanceadores de carga y firewall.', to: '/docs/networking' },
+    { icon: '🚀', title: 'Despliegues', desc: 'Cómo se actualiza el código en producción sin interrupciones.', to: '/docs/cicd-despliegues' },
+    { icon: '📊', title: 'Monitoreo', desc: 'Dashboards, alertas y canales de notificación.', to: '/docs/observabilidad' },
+    { icon: '💾', title: 'Backups', desc: 'Estrategia de respaldos y plan de recuperación ante desastres.', to: '/docs/backups-recuperacion' },
   ];
 
   return (
     <section className={styles.navModulesSection}>
       <div className="container">
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Acceso Rápido a Secciones</h2>
+          <h2 className={styles.sectionTitle}>Acceso Rápido</h2>
           <p className={styles.sectionSubtitle}>
-            Navega directamente a cualquier área de la documentación técnica
+            Salta directamente a la sección que necesites
           </p>
         </div>
         <div className={styles.moduleGrid}>
@@ -174,8 +173,8 @@ export default function Home() {
 
   return (
     <Layout
-      title={`${siteConfig.title} | Documentación Técnica Oficial`}
-      description="Portal de Documentación Técnica de Producción para Bizner en Google Cloud Platform">
+      title={`${siteConfig.title} | Documentación Oficial`}
+      description="Documentación de producción del ecosistema Bizner en Google Cloud Platform">
       <HomepageHeader />
       <main>
         <StatsBar />

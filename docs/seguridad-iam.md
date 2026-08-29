@@ -1,63 +1,67 @@
 ---
 id: seguridad-iam
-title: Seguridad, IAM y Gestión de Secretos
+title: Seguridad y Gestión de Accesos
 sidebar_label: 6. Seguridad e IAM
-description: Cuentas de servicio, matriz de roles de menor privilegio y gobernanza de secretos en Google Secret Manager.
+description: Quién tiene acceso a qué, cómo se protegen las credenciales y cómo se inyectan los secretos en los servicios.
 ---
 
-# Seguridad, IAM y Gestión de Secretos
+# Seguridad y Gestión de Accesos
 
-El proyecto `pe-makers150-prd-bizner-gcp` implementa un modelo de seguridad basado en el **Principio de Menor Privilegio (Least Privilege)** y **Cero Secretos en Código**.
+La seguridad de Bizner se basa en dos reglas fundamentales:
+
+- 🔒 **Mínimo privilegio** — Cada servicio solo tiene acceso a lo que estrictamente necesita
+- 🚫 **Cero secretos en código** — Ninguna contraseña o llave está en el código fuente ni en las imágenes Docker
 
 ---
 
-## 1. Cuentas de Servicio (Service Accounts) Principales
+## 1. Identidades de Servicio (Service Accounts)
 
-Cada componente de la arquitectura posee una identidad de servicio dedicada con los roles estrictamente necesarios para su operación:
+Cada componente tiene su propia "identidad digital" con permisos específicos:
 
-| Service Account | Roles IAM Asignados | Función y Justificación de Seguridad |
+| Identidad | ¿Qué hace? | Permisos |
 | :--- | :--- | :--- |
-| **`link-bizner-azdeploy-prd@...`** | • `roles/artifactregistry.admin`<br/>• `roles/run.admin`<br/>• `roles/iam.serviceAccountUser`<br/>• `roles/cloudfunctions.admin` | **Identidad del Pipeline CI/CD:** Empleada por Azure DevOps para compilar, subir imágenes a Artifact Registry y desplegar revisiones en Cloud Run. **No posee acceso a bases de datos ni lectura de secretos de negocio.** |
-| **`483597276141-compute@developer...`** | • `roles/secretmanager.secretAccessor`<br/>• `roles/cloudsql.client`<br/>• `roles/storage.objectViewer` | **Runtime Identity:** Identidad asignada a los contenedores de Cloud Run para establecer el túnel seguro hacia Cloud SQL y extraer secretos en memoria durante el bootstrap. |
-| **`sa-cloudsql-proxy-bizner@...`** | • `roles/cloudsql.client` | Identidad exclusiva de la máquina virtual `vm-cloudsql-proxy-pbi` para autenticar el túnel hacia Cloud SQL para conexiones analíticas. |
-| **`datadog-integration-sa@...`** | • `roles/monitoring.viewer`<br/>• `roles/logging.viewer`<br/>• `roles/cloudsql.viewer` | Identidad de solo lectura empleada por el agente Datadog DBM para extraer métricas de rendimiento y logs de auditoría. |
-| **`sa-backup-bizner@...`** / **`sa-db-backups-central@...`** | • `roles/cloudsql.admin`<br/>• `roles/storage.objectAdmin` | Cuentas de servicio especializadas para ejecutar exportaciones programadas de Cloud SQL y depositarlas en Cloud Storage. |
-| **`n8n-vertexai@...`** | • `roles/aiplatform.user` | Identidad asignada a `n8n-bizner` para invocar endpoints de inferencia de modelos en Google Vertex AI. |
+| 🚀 **Pipeline CI/CD** | Compila, sube imágenes y despliega en Cloud Run | Administrar Artifact Registry y Cloud Run. **No tiene acceso a datos ni secretos** |
+| ⚙️ **Runtime (Contenedores)** | Identidad de los microservicios cuando se ejecutan | Leer secretos de Secret Manager y conectarse a Cloud SQL |
+| 🔌 **Proxy PowerBI** | Identidad de la VM que conecta PowerBI con las bases de datos | Solo conectarse a Cloud SQL |
+| 📊 **Datadog** | Agente de monitoreo de bases de datos | Solo lectura de métricas, logs y estado de Cloud SQL |
+| 💾 **Backups** | Cuentas especializadas para respaldos | Administrar Cloud SQL y escribir en Cloud Storage |
+| 🤖 **n8n + IA** | Motor de automatización con acceso a modelos de IA | Invocar endpoints de Vertex AI |
 
 ---
 
-## 2. Gobernanza de Secretos (Google Secret Manager)
+## 2. Gestión de Secretos (Secret Manager)
 
-Se verificaron **más de 45 secretos gestionados y cifrados**, clasificados en 4 categorías operativas:
+Bizner administra **más de 45 secretos cifrados** en Google Secret Manager, organizados en 4 categorías:
 
 ```mermaid
 flowchart TB
-    SM["Google Secret Manager (us-east1)"]
+    SM["🔐 Secret Manager"]
     
-    subgraph Cat1["1. Credenciales de Bases de Datos"]
-        C1["BIZNER_PG_USER / BIZNER_PG_PASSWORD\nBIZNER_PG_HOST / BIZNER_PG_PORT\nBIZNER_PG_DB_NAME_*\nPEDIDOS_POSTGRES_*\nn8n-db-password"]
+    subgraph Cat1["🗄️ Credenciales de Bases de Datos"]
+        C1["Usuarios, contraseñas, hosts\ny nombres de bases de datos"]
     end
 
-    subgraph Cat2["2. Llaves Criptográficas y Firma"]
-        C2["ADMIN_APP_KEY / ADMIN_ENCRYPTION_KEY\nCUADERNO_APP_KEY / FACTURADOR_APP_KEY\nINTEGRADOR_APP_KEY\nn8n-encryption-key"]
+    subgraph Cat2["🔑 Llaves de Cifrado"]
+        C2["Llaves de sesión de cada módulo\n(Facturador, Admin, Cuaderno, etc.)"]
     end
 
-    subgraph Cat3["3. Integraciones Externas"]
-        C3["ADMIN_SENDGRID_API_KEY\nFACTURADOR_INTEGRACION_CPSAA_USER\nFACTURADOR_INTEGRACION_CPSAA_PASSWORD\nGOOGLE_MAPS_API_KEY"]
+    subgraph Cat3["🔗 Integraciones Externas"]
+        C3["API Keys de SendGrid, CPSAA,\nGoogle Maps, etc."]
     end
 
-    subgraph Cat4["4. Llaves de Servicio & Firebase"]
-        C4["BIZNER_GOOGLE_APPLICATION_CREDENTIALS\nPEDIDOS_FIREBASE_PRIVATE_KEY\nPEDIDOS_FIREBASE_CLIENT_EMAIL"]
+    subgraph Cat4["🔥 Firebase y Google"]
+        C4["Credenciales de Firebase,\nllaves de servicio de Google"]
     end
 
     SM --> Cat1 & Cat2 & Cat3 & Cat4
 ```
 
-### Inyección Segura en Cloud Run
-Todos los microservicios consumen los secretos mediante referencias declarativas de variables de entorno montadas directamente por el motor de Cloud Run:
+### ¿Cómo llegan los secretos a los servicios?
+
+Los microservicios **nunca leen archivos de configuración con contraseñas**. En su lugar, Cloud Run inyecta los secretos como variables de entorno al momento de arrancar:
 
 ```yaml
-# Ejemplo de inyección declarativa en especificación de Cloud Run
+# Ejemplo: así se declara la inyección en Cloud Run
 env:
   - name: DB_PASSWORD
     valueFrom:
@@ -71,7 +75,7 @@ env:
         version: latest
 ```
 
-:::important Regla de Oro de Seguridad
-1. **Ninguna credencial o llave privada** se incluye en repositorios de código fuente ni en las imágenes Docker de Artifact Registry.
-2. La versión referenciada es `latest`, lo cual permite rotar secretos en Secret Manager y propagar el cambio mediante un despliegue de nueva revisión o reinicio de contenedor.
+:::important Reglas de seguridad
+1. **Ninguna credencial** se incluye en los repositorios de código ni en las imágenes Docker
+2. Al rotar un secreto en Secret Manager, basta con hacer un nuevo despliegue para que los servicios lo tomen automáticamente
 :::

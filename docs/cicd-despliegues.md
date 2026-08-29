@@ -1,70 +1,64 @@
 ---
 id: cicd-despliegues
-title: CI/CD, Automatización y Despliegues
+title: Despliegues y Actualización de Código
 sidebar_label: 8. CI/CD y Despliegues
-description: Pipeline de entrega continua con Azure DevOps, Artifact Registry y despliegues Blue/Green atómicos en Cloud Run.
+description: Cómo se actualiza el código en producción de forma automática y sin interrupciones para los usuarios.
 ---
 
-# CI/CD, Automatización y Despliegues
+# Despliegues y Actualización de Código
 
-La entrega y actualización de software en Bizner sigue un proceso de **Integración y Despliegue Continuo (CI/CD)** automatizado a través de Azure DevOps Pipelines y Google Cloud Run.
+Cuando un desarrollador termina una mejora o corrección, el código nuevo llega a producción de forma **automática y sin interrumpir el servicio**. Este proceso se llama CI/CD (Integración y Despliegue Continuo).
 
 ---
 
-## 1. Diagrama de Secuencia del Pipeline de Despliegue
+## 1. ¿Cómo funciona un despliegue?
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Dev as Desarrollador
-    participant AzPipe as Azure DevOps Pipeline
-    participant AR as Artifact Registry (us-east1)
-    participant CR as Google Cloud Run (us-east1)
+    participant AzPipe as Azure DevOps
+    participant AR as Registro de Imágenes
+    participant CR as Cloud Run
     participant SecMgr as Secret Manager
 
-    Dev->>AzPipe: Git Push a branch productiva
-    Note over AzPipe: Compila código, ejecuta tests y genera imagen Docker
-    AzPipe->>AR: Docker Push con SA: link-bizner-azdeploy-prd
-    Note over AR: Almacena imagen con tag incremental (:88XX) y Digest SHA-256
-    AzPipe->>CR: gcloud run deploy --image=[Image@SHA]
-    Note over CR: Crea Nueva Revisión (ej. ...-00057-csb)<br/>Inyecta secretos desde Secret Manager
-    CR->>CR: Startup Probes & Healthcheck
-    CR->>CR: Conmuta 100% del Tráfico a la nueva revisión
-    Note over Dev,CR: Despliegue completado con CERO tiempo de inactividad
+    Dev->>AzPipe: Sube código nuevo
+    Note over AzPipe: Compila y genera imagen Docker
+    AzPipe->>AR: Guarda la imagen con un tag único
+    AzPipe->>CR: Despliega la nueva imagen
+    Note over CR: Crea nueva versión del servicio<br/>Inyecta secretos desde Secret Manager
+    CR->>CR: Verifica que funciona correctamente
+    CR->>CR: Redirige todo el tráfico a la nueva versión
+    Note over Dev,CR: ✅ Listo, sin tiempo de caída
 ```
 
 ---
 
-## 2. Características del Modelo de Despliegue
+## 2. Características del Despliegue
 
-### 1. Inmutabilidad de Artefactos
-* Toda imagen construida se etiqueta en **Artifact Registry** (`bizner-docker-registry-prd`) con un tag incremental (ej. `:8842`) y queda fijada por su hash criptográfico inmutable `SHA-256`.
-* Cloud Run despliega apuntando a dicho hash exacto, impidiendo discrepancias entre el entorno compilado y el ejecutado.
+### 📦 Imágenes inmutables
+Cada versión del código se empaqueta en una imagen Docker con un tag único (ej: `:8842`) y un hash criptográfico. Esto garantiza que lo que se probó es exactamente lo que se despliega.
 
-### 2. Despliegue Blue/Green Atómico (Zero-Downtime)
-* Cloud Run aprovisiona los nuevos contenedores en paralelo a la revisión existente.
-* Los contenedores nuevos ejecutan las pruebas de inicio (*startup probes*) y establecen la conexión con Cloud SQL y Secret Manager.
-* Una vez que la nueva revisión responde satisfactoriamente al health check HTTP, Google Cloud conmuta de forma atómica el 100% del tráfico hacia ella, apagando ordenadamente los contenedores viejos.
+### 🔄 Sin tiempo de caída (Zero-Downtime)
+Cloud Run levanta los nuevos contenedores **en paralelo** a los actuales. Solo cuando la nueva versión pasa las pruebas de salud, se redirige el tráfico. Los contenedores viejos se apagan de forma ordenada.
 
-### 3. Identidad de Despliegue con Mínimo Privilegio
-* El pipeline se autentica mediante la Service Account `link-bizner-azdeploy-prd@pe-makers150-prd-bizner-gcp.iam.gserviceaccount.com`.
-* Esta identidad **no tiene acceso a datos de producción ni permisos de lectura en Secret Manager**, garantizando que un compromiso en la plataforma de CI/CD no comprometa la información de los clientes.
+### 🔐 Pipeline seguro
+El pipeline se autentica con una identidad dedicada que **solo puede compilar y desplegar**. No tiene acceso a datos de producción ni a secretos de negocio.
 
 ---
 
-## 3. Estrategia de Rollback Inmediato
+## 3. Rollback Inmediato
 
-En caso de detectarse anomalías o degradación en producción inmediatamente posterior a un despliegue, el tráfico puede ser retornado a la revisión estable previa en **menos de 5 segundos**, sin necesidad de reconstruir imágenes:
+Si algo sale mal después de un despliegue, se puede volver a la versión anterior en **menos de 5 segundos**, sin reconstruir nada:
 
 ```bash
-# Ejemplo: Rollback inmediato del servicio Facturador a la revisión anterior
+# Ejemplo: volver a la versión anterior del Facturador
 gcloud run services update-traffic bizner-facturador-back-prd \
   --to-revisions=bizner-facturador-back-prd-00056-zx8=100 \
   --region=us-east1
 ```
 
-:::tip Verificación de Revisiones
-Para listar el historial de revisiones y los porcentajes actuales de tráfico de cualquier servicio:
+:::tip ¿Cómo ver las versiones disponibles?
 ```bash
 gcloud run revisions list --service=<NOMBRE_SERVICIO> --region=us-east1
 ```

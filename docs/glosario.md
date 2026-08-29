@@ -1,42 +1,60 @@
 ---
 id: glosario
-title: Glosario de Términos Técnicos
+title: Glosario
 sidebar_label: 14. Glosario
-description: Definiciones claras de los conceptos cloud, arquitectónicos y operativos utilizados en la plataforma Bizner.
+description: Definiciones claras de los términos técnicos usados en esta documentación.
 ---
 
-# Glosario de Términos Técnicos
+# Glosario
 
-Este glosario proporciona definiciones concisas para facilitar la comprensión de la arquitectura y la infraestructura de Bizner en Google Cloud Platform a perfiles técnicos y de negocio.
+Definiciones simples de los conceptos que aparecen en esta documentación. Pensado para que cualquier persona pueda entender la arquitectura de Bizner.
 
 ---
 
-### Cloud Run
-Servicio de cómputo serverless totalmente gestionado por Google Cloud que ejecuta contenedores HTTP/gRPC. Escala de 0 a N instancias automáticamente según la demanda y solo factura por los recursos consumidos durante el procesamiento de solicitudes.
+### ☁️ Cloud Run
+Servicio de Google Cloud que ejecuta aplicaciones en contenedores. Se escala automáticamente según la demanda (de 0 a muchas instancias) y solo cobras por lo que usas.
 
-### Cloud SQL
-Servicio de bases de datos relacionales administrado por Google Cloud compatible con PostgreSQL, MySQL y SQL Server. Proporciona parches automáticos de seguridad, replicación, respaldos continuos y alta disponibilidad.
+---
 
-### Direct VPC Egress
-Tecnología moderna de red de Cloud Run que permite a los contenedores enviar tráfico directamente a una red de nube privada virtual (VPC) utilizando IPs internas sin necesidad de aprovisionar ni pagar por máquinas virtuales intermedias (*Serverless VPC Access Connectors*).
+### 🗄️ Cloud SQL
+Servicio de bases de datos administrado por Google Cloud. En Bizner usamos PostgreSQL 16. Google se encarga de los parches de seguridad, respaldos y alta disponibilidad.
 
-### gRPC (Google Remote Procedure Call)
-Protocolo de comunicación entre procesos y microservicios de alto rendimiento basado en HTTP/2 y serialización binaria con *Protocol Buffers*. En Bizner se utiliza en el puerto interno `5000` para comunicación ultrarrápida entre microservicios de pedidos.
+---
 
-### Point-in-Time Recovery (PITR)
-Capacidad de recuperación ante desastres en bases de datos que utiliza registros continuos de transacciones (Write-Ahead Logs) para restaurar el estado exacto de los datos a cualquier segundo específico del pasado.
+### 🔌 Direct VPC Egress
+Tecnología que permite a los contenedores de Cloud Run conectarse directamente a la red privada sin necesidad de máquinas intermedias. Más rápido, más barato.
 
-### Regional HA (High Availability)
-Configuración de resiliencia en Cloud SQL donde una base de datos cuenta con una instancia primaria activa en una zona geográfica y una réplica en espera (*standby*) sincronizada en otra zona distinta dentro de la misma región. Si la zona primaria falla, se realiza una conmutación automática (*failover*) sin pérdida de transacciones.
+---
 
-### Secret Manager
-Servicio centralizado y seguro de Google Cloud diseñado para almacenar, rotar, auditar y gestionar el acceso a contraseñas, tokens de API, certificados y llaves privadas mediante cifrado en reposo y en tránsito.
+### ⚡ gRPC
+Protocolo de comunicación ultrarrápido entre microservicios, basado en formato binario. Es mucho más eficiente que JSON/REST. En Bizner se usa en el puerto `5000` para la malla de Pedidos.
 
-### Serverless NEG (Network Endpoint Group)
-Objeto de configuración de red en Google Cloud que permite a un balanceador de carga HTTP(S) externo enrutar peticiones directamente a servicios serverless como Cloud Run o Cloud Functions.
+---
 
-### Shared VPC
-Patrón arquitectónico corporativo de Google Cloud donde una organización centraliza la administración de redes en un proyecto "Host" y comparte subredes privadas con múltiples proyectos "Service" (como `pe-makers150-prd-bizner-gcp`), asegurando aislamiento y control perimetral.
+### ⏱️ PITR (Point-in-Time Recovery)
+Capacidad de restaurar una base de datos al estado exacto de cualquier segundo del pasado (hasta 7 días). Funciona grabando continuamente los registros de transacciones.
 
-### UBL 2.1 (Universal Business Language)
-Estándar internacional en formato XML utilizado por la SUNAT en Perú para la estructuración electrónica de comprobantes de pago como facturas, boletas y notas de crédito.
+---
+
+### 🔄 Regional HA (Alta Disponibilidad)
+Configuración donde la base de datos tiene una copia sincronizada en otra zona. Si la zona principal falla, se conmuta automáticamente a la copia sin perder datos.
+
+---
+
+### 🔐 Secret Manager
+Servicio de Google Cloud para guardar de forma segura contraseñas, API Keys, certificados y llaves privadas. Todo está cifrado y se controla quién puede leer cada secreto.
+
+---
+
+### 🌐 Serverless NEG
+Un conector de red que permite a los balanceadores de carga enviar tráfico directamente a servicios de Cloud Run o Cloud Functions.
+
+---
+
+### 🏢 Shared VPC
+Patrón donde una organización centraliza la administración de redes en un proyecto "Host" y comparte las redes privadas con otros proyectos. Así se mantiene el control y aislamiento.
+
+---
+
+### 📄 UBL 2.1
+Estándar internacional en formato XML usado por SUNAT en Perú para estructurar facturas electrónicas, boletas y notas de crédito.

@@ -1,6 +1,6 @@
 /**
  * CSS Personalizado — Portal de Documentación Bizner GCP PRD
- * Diseño premium corporativo con glassmorphism, gradientes y micro-animaciones
+ * Diseño premium con énfasis en legibilidad, espaciado y respiración visual
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
@@ -21,7 +21,7 @@
   --ifm-heading-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ifm-font-size-base: 16px;
   --ifm-code-font-size: 90%;
-  --ifm-line-height-base: 1.7;
+  --ifm-line-height-base: 1.8;
   --ifm-heading-font-weight: 700;
 
   --docusaurus-highlighted-code-line-bg: rgba(37, 99, 235, 0.08);
@@ -119,7 +119,7 @@ h3 { font-weight: 600; }
 .menu__link {
   font-size: 0.9rem;
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   transition: all 0.15s ease;
 }
 
@@ -143,37 +143,82 @@ h3 { font-weight: 600; }
 }
 
 /* ============================================
-   CONTENT AREA & DOCS
+   CONTENT AREA & DOCS — Breathing Room
    ============================================ */
+.markdown {
+  font-size: 0.95rem;
+  line-height: 1.85;
+  color: #374151;
+}
+
+[data-theme='dark'] .markdown {
+  color: #d1d5db;
+}
+
 .markdown h1:first-child {
   font-size: 2rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .markdown h2 {
-  margin-top: 2.5rem;
-  padding-bottom: 0.5rem;
+  margin-top: 3rem;
+  padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--bizner-border);
+  font-size: 1.4rem;
+}
+
+.markdown h3 {
+  margin-top: 2rem;
+  font-size: 1.15rem;
 }
 
 .markdown hr {
   border-color: var(--bizner-border);
-  margin: 2.5rem 0;
+  margin: 3rem 0;
+}
+
+/* More spacing between paragraphs */
+.markdown p {
+  margin-bottom: 1.25rem;
+}
+
+/* Breathe more in lists */
+.markdown ul, .markdown ol {
+  margin-bottom: 1.5rem;
+}
+
+.markdown li {
+  margin-bottom: 0.5rem;
+  line-height: 1.75;
+}
+
+.markdown li p {
+  margin-bottom: 0.5rem;
 }
 
 /* ============================================
-   TABLES - Professional Data Tables
+   INTRO PARAGRAPHS — First paragraphs stand out
+   ============================================ */
+.markdown > p:first-of-type {
+  font-size: 1.05rem;
+  color: var(--bizner-text-secondary);
+  line-height: 1.85;
+}
+
+/* ============================================
+   TABLES - Clean, Readable Data Tables
    ============================================ */
 table {
   display: table;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  margin: 1.5rem 0;
-  font-size: 0.88rem;
-  border-radius: 10px;
+  margin: 2rem 0;
+  font-size: 0.87rem;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--bizner-border);
+  line-height: 1.6;
 }
 
 table thead tr {
@@ -184,9 +229,9 @@ table th {
   color: #ffffff !important;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   letter-spacing: 0.06em;
-  padding: 12px 16px;
+  padding: 14px 18px;
   border: none;
   white-space: nowrap;
 }
@@ -196,7 +241,7 @@ table th {
 }
 
 table td {
-  padding: 10px 16px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--bizner-border);
   vertical-align: top;
 }
@@ -217,23 +262,97 @@ table tbody tr:last-child td {
    CODE BLOCKS
    ============================================ */
 pre {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   border: 1px solid var(--bizner-border) !important;
+  margin: 1.5rem 0 !important;
 }
 
 code {
-  border-radius: 5px;
-  padding: 2px 6px;
-  font-size: 0.88em;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.87em;
 }
 
 /* ============================================
-   ADMONITIONS (Enhanced)
+   ADMONITIONS (Enhanced + More Spacing)
    ============================================ */
 .alert {
-  border-radius: 10px;
+  border-radius: 12px;
   border-left-width: 4px;
   backdrop-filter: blur(8px);
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem;
+}
+
+.alert p {
+  margin-bottom: 0.5rem;
+}
+
+.alert p:last-child {
+  margin-bottom: 0;
+}
+
+/* ============================================
+   DETAILS / COLLAPSIBLE SECTIONS
+   ============================================ */
+details {
+  background: var(--bizner-surface-raised);
+  border: 1px solid var(--bizner-border);
+  border-radius: 12px;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+details[open] {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme='dark'] details[open] {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+details summary {
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s ease;
+  list-style: none;
+  user-select: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary::before {
+  content: '▸';
+  font-size: 0.8rem;
+  color: var(--ifm-color-primary);
+  transition: transform 0.2s ease;
+  display: inline-block;
+}
+
+details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+details summary:hover {
+  background: var(--bizner-glow);
+}
+
+details > *:not(summary) {
+  padding: 0 1.25rem;
+}
+
+details > p:last-child,
+details > ul:last-child,
+details > table:last-child {
+  margin-bottom: 1.25rem;
 }
 
 /* ============================================
@@ -242,11 +361,11 @@ code {
 .docusaurus-mermaid-container {
   display: flex;
   justify-content: center;
-  margin: 2rem 0;
+  margin: 2.5rem 0;
   padding: 2rem;
   background: var(--bizner-surface-raised);
   border: 1px solid var(--bizner-border);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -382,6 +501,6 @@ code {
   }
 
   table th, table td {
-    padding: 8px 10px;
+    padding: 10px 12px;
   }
 }

@@ -1,108 +1,111 @@
 ---
 id: arquitectura
-title: Arquitectura Global de Bizner en GCP
+title: Arquitectura Global de Bizner
 sidebar_label: 2. Arquitectura Global
-description: Arquitectura de alto nivel, capas de infraestructura y diagrama lógico de extremo a extremo.
+description: Cómo está construida la plataforma Bizner en Google Cloud, sus capas y cómo se conectan entre sí.
 ---
 
-# Arquitectura Global de Bizner en GCP
+# Arquitectura Global de Bizner
 
-Esta sección expone la arquitectura técnica completa del ecosistema **Bizner** en Google Cloud Platform (PRD).
-
----
-
-## 1. Explicación Sencilla de la Arquitectura
-
-La infraestructura de Bizner fue diseñada bajo los pilares de **escalabilidad elástica, alta disponibilidad, seguridad por capas y costo operativo óptimo en reposo**:
-
-* **Aislamiento perimetral:** Los clientes web y aplicaciones móviles nunca interactúan de manera directa con los servidores de aplicación o bases de datos. Todo el tráfico externo atraviesa balanceadores HTTPS de Google con certificados SSL gestionados y enrutamiento inteligente por DNS.
-* **Cómputo Serverless en Contenedores (Cloud Run):** Toda la lógica de negocio (facturación electrónica, catálogo, carritos, autenticación, sucursales) se ejecuta en contenedores empaquetados en Cloud Run. Cuando la demanda aumenta, Cloud Run escala horizontalmente en milisegundos; cuando el tráfico disminuye, escala a cero o a una réplica mínima reservada.
-* **Malla de Comunicación gRPC de Alta Velocidad:** Para el procesamiento de compras en Bizner Pedidos, los microservicios se comunican entre sí utilizando el protocolo binario **gRPC sobre HTTP/2** a través del puerto interno `5000`, eliminando el overhead de serialización JSON y garantizando respuestas sub-10ms.
-* **Persistencia Robusta y Aislada (PostgreSQL 16):** La información financiera y de pedidos se resguarda en instancias gestionadas de Google Cloud SQL ubicadas en subredes privadas dentro de una Shared VPC corporativa, con replicación regional, failover automático y copias de seguridad continuas (PITR).
+Esta sección explica cómo está construido todo el ecosistema Bizner en Google Cloud. Piensa en la arquitectura como un edificio con **6 pisos**, donde cada piso tiene una función específica.
 
 ---
 
-## 2. Diagrama Lógico de la Arquitectura
+## 1. ¿Cómo funciona? (explicación simple)
+
+La infraestructura de Bizner se diseñó con 4 ideas clave:
+
+- 🛡️ **Seguridad por capas** — Los usuarios nunca interactúan directamente con los servidores o bases de datos. Todo pasa por balanceadores de carga con certificados SSL.
+
+- ⚡ **Escalado automático** — Los servicios se ejecutan en contenedores que se multiplican cuando hay mucha demanda y se reducen cuando no, ahorrando costos.
+
+- 🚀 **Comunicación ultrarrápida** — Los microservicios de Pedidos se comunican entre sí usando un protocolo binario de alta velocidad (gRPC), logrando respuestas en menos de 10 milisegundos.
+
+- 💾 **Datos protegidos** — Las bases de datos viven en redes privadas aisladas, con respaldos automáticos, failover y cifrado.
+
+---
+
+## 2. Diagrama General
 
 ```mermaid
 flowchart TB
-    subgraph Layer_Users["1. Clientes y Canales de Acceso"]
-        Web_User["Navegador Web / Clientes"]
-        Mobile_App["App Móvil Android / iOS"]
-        Admin_User["Operadores y Administradores"]
+    subgraph Layer_Users["1. Usuarios y Canales"]
+        Web_User["Navegador Web"]
+        Mobile_App["App Móvil"]
+        Admin_User["Administradores"]
     end
 
-    subgraph Layer_Edge["2. Capa Perimetral y DNS (Google Cloud)"]
-        DNS["Google Cloud DNS\n(bizner.ai)"]
-        LB_CDN["Global HTTPS Load Balancer\n(136.68.127.76) - Cloud CDN"]
-        LB_Regional["Regional HTTPS Load Balancer\n(34.23.203.92) - us-east1\nCert: bizner-cert"]
+    subgraph Layer_Edge["2. Entrada y DNS"]
+        DNS["Cloud DNS\n(bizner.ai)"]
+        LB_CDN["Balanceador Global\n+ Cloud CDN"]
+        LB_Regional["Balanceador Regional\nus-east1"]
     end
 
-    subgraph Layer_Compute["3. Capa de Cómputo Serverless (Cloud Run - us-east1)"]
-        subgraph Frontends["Frontend Single Page Applications"]
-            FE_Cuaderno["bizner-cuaderno-front-prd"]
-            FE_Facturador["bizner-facturador-front-prd"]
-            FE_Integrador["bizner-integrador-front-prd"]
-            FE_Pedidos["bizner-pedidos-ferreteria-front-prd"]
+    subgraph Layer_Compute["3. Servicios (Cloud Run)"]
+        subgraph Frontends["Aplicaciones Web"]
+            FE_Cuaderno["Cuaderno"]
+            FE_Facturador["Facturador"]
+            FE_Integrador["Mi Cuenta"]
+            FE_Pedidos["Pedidos"]
         end
 
-        subgraph Core_APIs["Core Microservices (REST HTTP & Sockets)"]
-            BE_Facturador["bizner-facturador-back-prd"]
-            BE_Cuaderno["bizner-cuaderno-back-prd"]
-            BE_Admin["bizner-admin-back-prd"]
-            BE_Integrador["bizner-integrador-back-prd"]
-            BE_Sockets["bizner-sockets-back-prd (WebSockets)"]
+        subgraph Core_APIs["APIs Principales"]
+            BE_Facturador["Facturador API"]
+            BE_Cuaderno["Cuaderno API"]
+            BE_Admin["Admin API"]
+            BE_Integrador["Integrador API"]
+            BE_Sockets["WebSockets"]
         end
 
-        subgraph Pedidos_Mesh["Pedidos Microservices Mesh (gRPC Inter-service :5000)"]
-            MS_Order["bizner-pedidos-njs-back-order-prd\n(8 GB RAM - minScale 1)"]
-            MS_Product["bizner-pedidos-njs-back-product-prd (+grpc)"]
-            MS_Cart["bizner-pedidos-njs-back-cart-prd (+grpc)"]
-            MS_Customer["bizner-pedidos-njs-back-customer-prd (+grpc)"]
-            MS_Auth["bizner-pedidos-njs-back-auth-prd (+grpc)"]
-            MS_Other_MS["Otros 7 Microservicios gRPC\n(Zone, Store, Company, Mkt, etc.)"]
+        subgraph Pedidos_Mesh["Servicios de Pedidos (gRPC)"]
+            MS_Order["Orquestador\n(8 GB RAM)"]
+            MS_Product["Productos"]
+            MS_Cart["Carritos"]
+            MS_Customer["Clientes"]
+            MS_Auth["Autenticación"]
+            MS_Other_MS["7 servicios más"]
         end
 
-        subgraph Automation_Compute["Automatización & Procesos Batch"]
-            N8N["n8n-bizner (Workflow Engine)"]
-            Job_RUC["Cloud Run Job: bizner-padron-ruc-prd"]
-            CF_Email["Cloud Function: ext-firestore-send-email"]
-        end
-    end
-
-    subgraph Layer_Data["4. Capa de Persistencia y Almacenamiento (us-east1)"]
-        subgraph CloudSQL_Instances["Google Cloud SQL (PostgreSQL 16)"]
-            SQL_Core[("pe-makers150-pg-bizner-prd\n(Tier: 4 vCPU, 16GB RAM - Zonal)\nDBs: db_bizner_biller, admin, book")]
-            SQL_Pedidos[("pe-makers150-pg-bizner-pedidos-prd\n(Tier: 4 vCPU, 16GB RAM - Regional HA)\n14 DBs: order, product, cart, auth, n8n...")]
-        end
-
-        subgraph GCS_Buckets["Cloud Storage (GCS)"]
-            GCS_Private[("bizner-bucket-private-prd\n(XMLs, PDFs, Facturas SUNAT)")]
-            GCS_Public[("bizner-bucket-public-prd\n(Assets e Imágenes)")]
-            GCS_CDN[("bizner-cdn-geojson-backend-prd\n(Polígonos GeoJSON)")]
-            GCS_Backups[("makers-db-backups-prd\n(Respaldos Dumps SQL)")]
-        end
-
-        subgraph NoSQL_DB["NoSQL / Mensajería"]
-            Firestore[("Cloud Firestore:\nbizner-mail-sender-prd")]
+        subgraph Automation_Compute["Automatización"]
+            N8N["n8n (Flujos)"]
+            Job_RUC["Job: Padrón RUC"]
+            CF_Email["Envío de Emails"]
         end
     end
 
-    subgraph Layer_Security_SRE["5. Seguridad, Gestión y Observabilidad"]
-        SecretMgr["Secret Manager\n(45+ Secretos Cifrados)"]
-        Scheduler["Cloud Scheduler\n(10 Tareas Cron de Negocio)"]
-        VM_PBI["VM: vm-cloudsql-proxy-pbi\n(Túnel Cloud SQL para PowerBI)"]
-        VM_DD["VM: datadog-dbm\n(Agente Datadog DBM)"]
-        Monitoring["Cloud Monitoring\n(Dashboard BIZNER - GENERAL / 45+ Alertas)"]
+    subgraph Layer_Data["4. Datos y Almacenamiento"]
+        subgraph CloudSQL_Instances["Bases de Datos PostgreSQL 16"]
+            SQL_Core[("Core\n(Facturación, Admin, Cuaderno)")]
+            SQL_Pedidos[("Pedidos\n(14 bases de datos, Alta Disponibilidad)")]
+        end
+
+        subgraph GCS_Buckets["Almacenamiento"]
+            GCS_Private[("Archivos Privados\n(XMLs, PDFs, Facturas)")]
+            GCS_Public[("Archivos Públicos\n(Imágenes, Assets)")]
+            GCS_CDN[("CDN\n(Mapas GeoJSON)")]
+            GCS_Backups[("Respaldos")]
+        end
+
+        subgraph NoSQL_DB["NoSQL"]
+            Firestore[("Firestore\n(Cola de correos)")]
+        end
     end
 
-    subgraph Layer_External["6. Integraciones Externas"]
-        SUNAT["SUNAT (Facturación Electrónica)"]
-        CPSAA["CPSAA API (Consulta DNI/RUC)"]
-        SendGrid["SendGrid (Envío Emails)"]
-        PowerBI_Service["PowerBI Desktop / Service"]
-        Datadog_SaaS["Datadog SaaS Platform"]
-        Slack_Channels["Slack: #alertas-devops / #developers"]
+    subgraph Layer_Security_SRE["5. Seguridad y Operaciones"]
+        SecretMgr["Secret Manager\n(45+ secretos)"]
+        Scheduler["Tareas Programadas\n(10 cron jobs)"]
+        VM_PBI["VM Proxy PowerBI"]
+        VM_DD["VM Datadog"]
+        Monitoring["Monitoreo\n(Dashboard + 45 alertas)"]
+    end
+
+    subgraph Layer_External["6. Servicios Externos"]
+        SUNAT["SUNAT"]
+        CPSAA["CPSAA (DNI/RUC)"]
+        SendGrid["SendGrid (Emails)"]
+        PowerBI_Service["PowerBI"]
+        Datadog_SaaS["Datadog"]
+        Slack_Channels["Slack"]
     end
 
     %% Relaciones de Flujo
@@ -118,7 +121,7 @@ flowchart TB
     BE_Integrador --> CPSAA
     BE_Admin --> SendGrid
 
-    MS_Order <-->|gRPC :5000 Mesh| MS_Product & MS_Cart & MS_Customer & MS_Auth & MS_Other_MS
+    MS_Order <-->|gRPC| MS_Product & MS_Cart & MS_Customer & MS_Auth & MS_Other_MS
     MS_Order --> SQL_Pedidos
     MS_Other_MS --> SQL_Pedidos
     MS_Other_MS --> Firestore --> CF_Email --> SendGrid
@@ -139,36 +142,46 @@ flowchart TB
 
 ---
 
-## 3. Descripción de las 6 Capas de la Solución
+## 3. Las 6 Capas Explicadas
 
-### 1. Capa de Clientes y Canales de Acceso
-Canales omnicanal que consumen los servicios de Bizner:
-* **Aplicaciones Web SPA:** Facturador Web, Libreta de Clientes (*Cuaderno*), Portal de Mi Cuenta y Panel de Distribuidores.
-* **Aplicaciones Móviles:** Aplicación de compras para dueños de ferreterías y comercios minoristas.
-* **Operadores Internos:** Personal administrativo y de soporte con acceso restringido.
+### 🧑‍💻 1. Usuarios y Canales
+Quiénes usan Bizner:
+- **Aplicaciones Web** — Facturador, Cuaderno de Clientes, Mi Cuenta, Panel de Distribuidores
+- **App Móvil** — Para dueños de ferreterías que hacen pedidos
+- **Operadores internos** — Personal de soporte y administración
 
-### 2. Capa Perimetral y DNS
-* **Google Cloud DNS:** Administra la zona autoritativa `bizner.ai`.
-* **Regional HTTPS Load Balancer (`34.23.203.92`):** Distribuye el tráfico web y API hacia Serverless NEGs en `us-east1` con certificados TLS gestionados.
-* **Global HTTPS Load Balancer (`136.68.127.76`) con Cloud CDN:** Cachea estáticos pesados como polígonos GeoJSON de cobertura geográfica.
+### 🌐 2. Capa de Entrada (DNS y Balanceadores)
+El "guardia de seguridad" que recibe todo el tráfico:
+- **Cloud DNS** administra el dominio `bizner.ai`
+- **Balanceador Regional** (`34.23.203.92`) distribuye el tráfico web con certificado SSL
+- **Balanceador Global** (`136.68.127.76`) cachea archivos estáticos pesados con CDN
 
-### 3. Capa de Cómputo Serverless
-* **Frontends SPA:** Desplegados en Cloud Run con balanceo por Serverless NEGs.
-* **Core APIs (REST HTTP):** Facturador, Cuaderno, Admin, Integrador y WebSockets en tiempo real.
-* **Malla de Pedidos (gRPC Mesh):** 12 microservicios interconectados mediante llamadas binarias gRPC en el puerto `5000`.
-* **Automatización y Batch:** Motor de flujos `n8n`, Cloud Run Jobs para sincronización masiva de RUCs de SUNAT y Cloud Functions Gen 2 para emails asíncronos.
+### ⚡ 3. Servicios (Cloud Run)
+Donde vive la lógica de negocio:
+- **Frontends** — Las aplicaciones web desplegadas en Cloud Run
+- **APIs Core** — Facturador, Cuaderno, Admin, Integrador y WebSockets en tiempo real
+- **Pedidos (gRPC)** — 12 microservicios conectados por comunicación binaria ultrarrápida
+- **Automatización** — Motor de flujos n8n, sincronización de RUCs y envío de emails
 
-### 4. Capa de Persistencia y Almacenamiento
-* **Cloud SQL Core (`pe-makers150-pg-bizner-prd`):** PostgreSQL 16 (4 vCPU, 16 GB RAM) para facturación y suscripciones.
-* **Cloud SQL Pedidos (`pe-makers150-pg-bizner-pedidos-prd`):** PostgreSQL 16 (4 vCPU, 16 GB RAM) con **Alta Disponibilidad Regional (HA)** y PITR activo.
-* **Cloud Storage (GCS):** Buckets privados para XMLs/PDFs tributarios y backups, buckets públicos para catálogo y GeoJSON con CDN.
-* **Cloud Firestore:** Almacén NoSQL para colas reactivas de envío de correos.
+### 💾 4. Datos y Almacenamiento
+Donde se guardan los datos:
+- **Cloud SQL Core** — PostgreSQL 16 para facturación y suscripciones
+- **Cloud SQL Pedidos** — PostgreSQL 16 con **Alta Disponibilidad** y recuperación al segundo
+- **Cloud Storage** — Buckets para facturas, imágenes, mapas y respaldos
+- **Firestore** — Cola de correos electrónicos
 
-### 5. Capa de Seguridad, Operaciones y SRE
-* **Secret Manager:** Más de 45 secretos inyectados dinámicamente en tiempo de ejecución.
-* **Cloud Scheduler:** Orquestación cron de procesos de negocio.
-* **VMs Dedicadas:** Host de monitoreo Datadog DBM y túnel proxy seguro para reportes en PowerBI.
-* **Cloud Operations Suite:** Dashboard centralizado `BIZNER - GENERAL` y 45+ políticas de alerta escalonadas.
+### 🔐 5. Seguridad y Operaciones
+Lo que mantiene todo funcionando y protegido:
+- **Secret Manager** — 45+ credenciales cifradas inyectadas en tiempo de ejecución
+- **Cloud Scheduler** — Tareas automáticas de negocio (facturación, mantenimiento)
+- **Máquinas Virtuales** — Para monitoreo con Datadog y reportes con PowerBI
+- **Cloud Monitoring** — Dashboard centralizado con 45+ alertas
 
-### 6. Capa de Integraciones Externas
-Conexión con entidades tributarias (**SUNAT**), validación de identidad (**CPSAA / RENIEC**), pasarelas de correo (**SendGrid**), herramientas analíticas (**PowerBI**), observabilidad (**Datadog SaaS**) y canales de notificación (**Slack**).
+### 🔗 6. Servicios Externos
+Conexiones con el mundo exterior:
+- **SUNAT** para facturación electrónica
+- **CPSAA / RENIEC** para validación de DNI y RUC
+- **SendGrid** para envío de correos
+- **PowerBI** para reportes analíticos
+- **Datadog** para monitoreo avanzado
+- **Slack** para alertas en tiempo real

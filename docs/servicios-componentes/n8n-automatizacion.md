@@ -1,56 +1,67 @@
 ---
 id: n8n-automatizacion
-title: Automatización, Jobs y Functions
+title: Automatización y Procesos
 sidebar_label: Automatización y Procesos Batch
-description: Componentes de automatización de flujos con n8n, Cloud Run Jobs para sincronización tributaria y Cloud Functions.
+description: Motor de flujos automáticos, sincronización masiva de datos tributarios y envío de correos electrónicos.
 ---
 
-# Automatización, Jobs y Procesos Batch
+# Automatización y Procesos
 
-Esta sección documenta los componentes diseñados para la ejecución de flujos de integración asistida, sincronizaciones batch masivas y procesamiento reactivo de eventos.
+Bizner tiene 3 componentes dedicados a tareas automáticas que no requieren intervención humana: un motor de flujos, un proceso de sincronización masiva y un servicio de envío de correos.
 
 ---
 
-## 1. Motor de Automatización: `n8n-bizner`
+## 1. 🤖 Motor de Automatización (n8n)
 
-`n8n-bizner` es una instancia de orquestación de flujos (*Workflow Automation Engine*) desplegada sobre Cloud Run con configuración persistente.
+**`n8n-bizner`** es un motor visual de automatización de flujos desplegado en Cloud Run. Permite crear integraciones y automatizaciones sin escribir código.
 
-* **Tipo de Cómputo:** Google Cloud Run con `cpu-throttling: false` (Always-On CPU) para garantizar la escucha ininterrumpida de webhooks entrantes.
-* **Recursos:** 1.0 vCPU / 1024 MB RAM con `startup-cpu-boost: true`.
-* **Persistencia:** Base de datos relacional `n8n` alojada en la instancia `pe-makers150-pg-bizner-pedidos-prd`, utilizando el usuario `n8n_user`.
-* **Integración con Inteligencia Artificial:** Posee vinculada la Service Account `n8n-vertexai@pe-makers150-prd-bizner-gcp.iam.gserviceaccount.com` con el rol `roles/aiplatform.user`, permitiendo la ejecución directa de flujos potenciados con modelos de lenguaje fundacionales en **Vertex AI**.
-* **Gestión de Secretos:** Claves criptográficas `n8n-encryption-key` y `n8n-db-password` inyectadas de forma segura desde Secret Manager.
+| Dato | Valor |
+| :--- | :--- |
+| **Tipo** | Cloud Run con CPU siempre activa |
+| **Recursos** | 1 vCPU / 1 GB RAM |
+| **Base de datos** | `n8n` en Cloud SQL Pedidos |
+| **Inteligencia Artificial** | Conectado a Google Vertex AI para flujos con modelos de lenguaje |
+| **Secretos** | Llaves de cifrado y contraseña de BD desde Secret Manager |
 
 ```mermaid
 flowchart LR
-    Webhook["Webhooks / Integradores"] --> N8N["n8n-bizner (Cloud Run)"]
-    Cron["Triggers Programados"] --> N8N
-    N8N --> SQL[("Cloud SQL (BD: n8n)")]
-    N8N --> VertexAI["Google Vertex AI\n(Modelos LLM)"]
-    N8N --> ExtAPIs["APIs de Terceros / ERPs"]
+    Webhook["Webhooks"] --> N8N["n8n-bizner"]
+    Cron["Tareas programadas"] --> N8N
+    N8N --> SQL[("Base de datos")]
+    N8N --> VertexAI["Google Vertex AI\n(Modelos de IA)"]
+    N8N --> ExtAPIs["APIs Externas"]
 ```
 
 ---
 
-## 2. Cloud Run Job: Sincronización Padrón RUC (`bizner-padron-ruc-prd`)
+## 2. 📥 Sincronización del Padrón RUC
 
-* **Tipo de Cómputo:** Cloud Run Job (Ejecución Batch no HTTP).
-* **Capacidad Asignada:** **2.0 vCPU / 8192 MB (8 GB) RAM**.
-* **Propósito:** Descarga, descomprime, procesa e indexa periódicamente el archivo masivo del padrón de contribuyentes activos y habidos publicado por la SUNAT (millones de registros tributarios).
-* **Conectividad:** Direct VPC Egress hacia la red interna para volcar los registros procesados directamente en la base de datos `db_bizner_biller_prd` sin saturar la red pública.
-* **Orquestación:** Disparado automáticamente según cronograma definido en Google Cloud Scheduler.
+**`bizner-padron-ruc-prd`** es un proceso batch (Cloud Run Job) que descarga y procesa periódicamente el archivo masivo de contribuyentes activos de SUNAT.
+
+| Dato | Valor |
+| :--- | :--- |
+| **Tipo** | Cloud Run Job (batch, no HTTP) |
+| **Recursos** | 2 vCPU / 8 GB RAM |
+| **¿Qué hace?** | Descarga, descomprime e indexa millones de registros tributarios |
+| **Destino** | Base de datos `db_bizner_biller_prd` |
+| **Disparo** | Automático vía Cloud Scheduler |
 
 ---
 
-## 3. Cloud Function: Despacho Asíncrono de Correos (`ext-firestore-send-email`)
+## 3. 📧 Envío Automático de Correos
 
-* **Servicio:** `ext-firestore-send-email-processqueue`
-* **Tipo:** Google Cloud Functions Gen 2 (basada en Cloud Run).
-* **Región:** `us-central1`.
-* **Dimensionamiento:** 0.17 vCPU / 256 MB RAM.
-* **Disparador (Trigger):** Eventarc listener vinculado a la colección `bizner-mail-sender-prd` en Cloud Firestore.
-* **Flujo Operativo:**
-  1. Un microservicio (ej. Facturador u Order) inserta un documento con la plantilla y destinatario del correo en Firestore.
-  2. Cloud Firestore emite un evento de cambio vía Eventarc.
-  3. La Cloud Function procesa la cola y efectúa el envío a través de la API transaccional de **SendGrid**.
-  4. Actualiza el documento en Firestore con el `message_id` y timestamp de entrega.
+**`ext-firestore-send-email`** es una Cloud Function que se activa automáticamente cuando un servicio necesita enviar un correo.
+
+| Dato | Valor |
+| :--- | :--- |
+| **Tipo** | Cloud Function Gen 2 |
+| **Región** | `us-central1` |
+| **Recursos** | 0.17 vCPU / 256 MB RAM |
+| **Proveedor de email** | SendGrid |
+
+**¿Cómo funciona?**
+
+1. Un microservicio (ej: Facturador o Pedidos) inserta un documento en Firestore con los datos del correo
+2. Firestore emite un evento automático
+3. La Cloud Function procesa la cola y envía el correo a través de SendGrid
+4. Se registra el ID de entrega y la hora de envío
