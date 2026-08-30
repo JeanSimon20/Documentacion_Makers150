@@ -2,136 +2,139 @@
 id: microservicios-pedidos
 title: Microservicios de Pedidos
 sidebar_label: Microservicios de Pedidos
-description: Los 11 microservicios especializados que forman la plataforma de compras de Bizner Pedidos.
+description: Los 11 microservicios satélite que componen la malla de compras de Bizner Pedidos con arquitectura dual REST y gRPC.
 ---
 
 # Microservicios de Pedidos
 
-El marketplace de **Bizner Pedidos** está compuesto por **11 microservicios especializados**, cada uno responsable de un área de negocio. Todos se comunican entre sí usando gRPC (un protocolo binario ultrarrápido) y cada uno tiene su propia base de datos aislada.
+El marketplace de **Bizner Pedidos** opera sobre una arquitectura de **11 microservicios especializados** desacoplados. Cada servicio administra su propia base de datos aislada y expone una **arquitectura dual**:
+
+1. **Interfaz REST (HTTP)**: Para consultas externas desde aplicaciones frontend y paneles administrativos.
+2. **Interfaz gRPC (Puerto `5000` - HTTP/2 binario)**: Para comunicación interna ultra-rápida entre microservicios y con el [Orquestador de Pedidos](/docs/servicios-componentes/pedidos-orquestador).
 
 ---
 
-## 1. Vista General
+## 1. Topología de la Malla de Servicios
 
 ```mermaid
 flowchart LR
-    subgraph OrderCore["🎯 Orquestador"]
-        Order["order-prd"]
+    subgraph Core["🎯 Coordinador Central"]
+        Order["Orquestador\n(order-prd / 8 GB RAM)"]
     end
 
-    subgraph Satellites["🛰️ Microservicios Especializados"]
-        Auth["🔑 Autenticación"]
-        Prod["📦 Productos"]
-        Cart["🛒 Carritos"]
-        Cust["👤 Clientes"]
-        Store["🏪 Sucursales"]
-        Zone["📍 Zonas"]
-        Company["🏢 Empresas"]
-        Mkt["🎯 Marketing"]
-        Data["📋 Datos Maestros"]
-        Notif["🔔 Notificaciones"]
-        User["👥 Usuarios"]
+    subgraph Mesh["🛰️ Malla de Microservicios Satélite (gRPC :5000)"]
+        Auth["🔑 auth\n(1 vCPU / 2 GB)"]
+        Prod["📦 product\n(2 vCPU / 4 GB)"]
+        Cart["🛒 cart\n(1 vCPU / 2 GB)"]
+        Cust["👤 customer\n(1 vCPU / 2 GB)"]
+        Store["🏪 store\n(1 vCPU / 2 GB)"]
+        Zone["📍 zone\n(1 vCPU / 2 GB)"]
+        Company["🏢 company\n(1 vCPU / 2 GB)"]
+        Mkt["🎯 marketing\n(1 vCPU / 2 GB)"]
+        Data["📋 common-data\n(2 vCPU / 4 GB)"]
+        Notif["🔔 notification\n(1 vCPU / 512 MB)"]
+        User["👥 user\n(1 vCPU / 2 GB)"]
     end
 
-    Order <-->|gRPC| Auth
-    Order <-->|gRPC| Prod
-    Order <-->|gRPC| Cart
-    Order <-->|gRPC| Cust
-    Order <-->|gRPC| Store
-    Order <-->|gRPC| Zone
-    Order <-->|gRPC| Company
-    Order <-->|gRPC| Mkt
-    Order <-->|gRPC| Data
-    Order <-->|gRPC| Notif
-    Order <-->|gRPC| User
+    Order <-->|gRPC :5000| Auth
+    Order <-->|gRPC :5000| Prod
+    Order <-->|gRPC :5000| Cart
+    Order <-->|gRPC :5000| Cust
+    Order <-->|gRPC :5000| Store
+    Order <-->|gRPC :5000| Zone
+    Order <-->|gRPC :5000| Company
+    Order <-->|gRPC :5000| Mkt
+    Order <-->|gRPC :5000| Data
+    Order <-->|gRPC :5000| Notif
+    Order <-->|gRPC :5000| User
 ```
 
 ---
 
-## 2. Detalle de Cada Servicio
+## 2. Catálogo Detallado por Dominio
 
-### 📦 Productos
-**¿Qué hace?** Administra el catálogo de productos, SKU, listas de precios, stock por tienda y precios mayoristas.
-
-- **Recursos:** REST (1 vCPU / 2 GB) + gRPC (2 vCPU / 4 GB) para consultas masivas
-- **Base de datos:** `product`
-
----
-
-### 🛒 Carritos
-**¿Qué hace?** Persiste los carritos de compra de las ferreterías, guarda cotizaciones y calcula montos temporales.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `cart`
+### 📦 Productos (`product-prd`)
+- **Función**: Catálogo de artículos, SKU, listas de precios mayoristas, stock por almacén y reglas de empaque.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-product-prd` (REST) / `...product-prd-grpc` (gRPC :5000).
+- **Recursos**: REST (1 vCPU / 2 GB) / gRPC (2 vCPU / 4 GB para consultas masivas de catálogo).
+- **Base de Datos**: `product` en Cloud SQL Pedidos.
 
 ---
 
-### 👤 Clientes
-**¿Qué hace?** Directorio de ferreterías clientes, líneas de crédito otorgadas por distribuidor, RUC y direcciones fiscales.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `customer`
-
----
-
-### 🔑 Autenticación
-**¿Qué hace?** Genera y valida tokens JWT, controla sesiones móviles y gestiona permisos.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `auth`
+### 🛒 Carritos de Compra (`cart-prd`)
+- **Función**: Persistencia de carritos temporales y guardados, consolidación de cotizaciones y cálculo preliminar de totales.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-cart-prd` (REST) / `...cart-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `cart` en Cloud SQL Pedidos.
 
 ---
 
-### 🏪 Sucursales
-**¿Qué hace?** Configura tiendas físicas, bodegas de despacho, horarios de atención y stock por ubicación.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `store`
-
----
-
-### 📍 Zonas de Reparto
-**¿Qué hace?** Define las zonas geográficas de cobertura con polígonos GeoJSON y calcula costos de flete.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `zone` + Bucket CDN para mapas
+### 👤 Clientes Comerciales (`customer-prd`)
+- **Función**: Directorio de ferreterías, validación fiscal de RUC, límites y saldos de líneas de crédito otorgadas por distribuidor.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-customer-prd` (REST) / `...customer-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `customer` en Cloud SQL Pedidos.
 
 ---
 
-### 🏢 Empresas
-**¿Qué hace?** Gestión de distribuidoras, marcas mayoristas, pasarelas de pago y políticas comerciales.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `company`
-
----
-
-### 🎯 Marketing
-**¿Qué hace?** Motor de promociones, reglas de descuento por volumen, banners publicitarios y cupones.
-
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `marketing`
+### 🔑 Autenticación y Autorización (`auth-prd`)
+- **Función**: Emisión, refresco y verificación de tokens JWT, control de sesiones en dispositivos móviles y control de acceso basado en roles (RBAC).
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-auth-prd` (REST) / `...auth-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `auth` en Cloud SQL Pedidos.
 
 ---
 
-### 📋 Datos Maestros
-**¿Qué hace?** Tablas comunes: departamentos, provincias, distritos, tipos de documentos, monedas e impuestos.
-
-- **Recursos:** 2 vCPU / 4 GB
-- **Base de datos:** `common`
-
----
-
-### 🔔 Notificaciones
-**¿Qué hace?** Envía alertas push a las apps móviles a través de Firebase Cloud Messaging (FCM).
-
-- **Recursos:** 1 vCPU / 512 MB
-- **Base de datos:** `notification`
+### 🏪 Almacenes y Sucursales (`store-prd`)
+- **Función**: Administración de bodegas de despacho, puntos de retiro físico, horarios operativos y asignación geográfica de inventario.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-store-prd` (REST) / `...store-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `store` en Cloud SQL Pedidos.
 
 ---
 
-### 👥 Usuarios
-**¿Qué hace?** Gestiona perfiles de usuario, roles de operador, permisos granulares y auditoría de accesos.
+### 📍 Zonificación y Cobertura (`zone-prd`)
+- **Función**: Delimitación de áreas de cobertura mediante polígonos GeoJSON y cálculo dinámico de tarifas de flete según distancia.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-zone-prd` (REST) / `...zone-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 2 GB (gRPC).
+- **Almacenamiento**: Base de datos `zone` + Bucket CDN para mapas vectoriales.
 
-- **Recursos:** 1 vCPU / 2 GB
-- **Base de datos:** `user`
+---
+
+### 🏢 Empresas Distribuidoras (`company-prd`)
+- **Función**: Configuración multi-tenant para empresas mayoristas, parametrización de marcas, pasarelas de cobro y contratos comerciales.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-company-prd` (REST) / `...company-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `company` en Cloud SQL Pedidos.
+
+---
+
+### 🎯 Motor de Marketing (`marketing-prd`)
+- **Función**: Reglas de descuento por volumen, validación de cupones promocionales, campañas comerciales y gestión de banners publicitarios.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-marketing-prd` (REST) / `...marketing-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `marketing` en Cloud SQL Pedidos.
+
+---
+
+### 📋 Tablas Maestras (`common-data-prd`)
+- **Función**: Repositorio central de datos comunes: departamentos, provincias, distritos (Ubigeos INEI), monedas, tipos de cambio e impuestos.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-common-data-prd` (REST) / `...common-data-prd-grpc` (gRPC :5000).
+- **Recursos**: 2 vCPU / 4 GB (REST) - 1 vCPU / 2 GB (gRPC).
+- **Base de Datos**: `common` en Cloud SQL Pedidos.
+
+---
+
+### 🔔 Notificaciones Push (`notification`)
+- **Función**: Disparo de notificaciones push en tiempo real a ferreteros mediante integración con **Firebase Cloud Messaging (FCM)**.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-notification` (REST) / `...notification-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 512 MB (REST) - 1 vCPU / 512 MB (gRPC).
+- **Base de Datos**: `notification` en Cloud SQL Pedidos.
+
+---
+
+### 👥 Perfiles de Usuario (`user-prd`)
+- **Función**: Datos personales de operadores, gestión de perfiles comerciales, historial de actividad y bitácora de auditoría.
+- **Servicios Cloud Run**: `bizner-pedidos-njs-back-user-prd` (REST) / `...user-prd-grpc` (gRPC :5000).
+- **Recursos**: 1 vCPU / 2 GB (REST) - 1 vCPU / 1 GB (gRPC).
+- **Base de Datos**: `user` en Cloud SQL Pedidos.

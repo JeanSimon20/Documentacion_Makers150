@@ -18,22 +18,22 @@ function HomepageHeader() {
         </h1>
 
         <p className={styles.heroSubtitle}>
-          Todo lo que necesitas saber sobre la arquitectura, los servicios 
-          y las operaciones del ecosistema Bizner en la nube.
+          Arquitectura, inventario de servicios y manual de operaciones 
+          del ecosistema de producción Bizner en GCP.
         </p>
 
         <div className={styles.badgeContainer}>
           <span className={styles.metaBadge}>
-            🟢 Producción
+            🟢 Producción (PRD)
           </span>
           <span className={styles.metaBadge}>
-            📍 Región US East
+            📍 us-east1 (South Carolina)
           </span>
           <span className={styles.metaBadge}>
-            🐘 PostgreSQL 16
+            🐘 PostgreSQL 16 HA
           </span>
           <span className={styles.metaBadge}>
-            ✅ Verificado
+            ✅ Verificado en GCP
           </span>
         </div>
 
@@ -56,12 +56,12 @@ function HomepageHeader() {
 
 function StatsBar() {
   const stats = [
-    { value: '43', label: 'Servicios en la Nube' },
-    { value: '2', label: 'Bases de Datos' },
-    { value: '14', label: 'Esquemas Separados' },
-    { value: '45+', label: 'Secretos Protegidos' },
-    { value: '45+', label: 'Alertas Configuradas' },
-    { value: '<1m', label: 'Recuperación Mínima' },
+    { value: '43', label: 'Servicios Cloud Run' },
+    { value: '2', label: 'Instancias Cloud SQL' },
+    { value: '14', label: 'Bases de Datos' },
+    { value: '45+', label: 'Secretos Cifrados' },
+    { value: '99.5%', label: 'SLO Disponibilidad' },
+    { value: '<1m', label: 'RPO Máximo (PITR)' },
   ];
 
   return (
@@ -85,22 +85,22 @@ function PillarsSection() {
     {
       number: '01',
       title: '¿Qué es Bizner?',
-      text: 'Un ecosistema de software en la nube con dos pilares: facturación electrónica certificada ante SUNAT y un marketplace de pedidos para ferreterías y distribuidores en Perú.',
+      text: 'Plataforma SaaS en la nube con dos pilares de negocio: facturación electrónica homologada ante SUNAT y un marketplace B2B/B2C para ferreterías y distribuidores en Perú.',
     },
     {
       number: '02',
-      title: '¿Dónde vive?',
-      text: 'Todo corre en Google Cloud Platform. Los servicios se escalan solos según la demanda, las bases de datos tienen respaldo automático y la red está protegida por capas de seguridad.',
+      title: 'Infraestructura Cloud',
+      text: 'Todo opera en Google Cloud Platform con arquitectura serverless elástica, bases de datos PostgreSQL 16 con failover automático y red privada conectada por Shared VPC.',
     },
     {
       number: '03',
-      title: '¿Qué encuentro aquí?',
-      text: 'La guía completa: cómo está armada la arquitectura, qué servicios existen, cómo se protegen los datos, cómo se despliega nuevo código y cómo se monitorea todo.',
+      title: 'Contenido del Portal',
+      text: 'Guía oficial para el equipo: diseño de arquitectura, inventario de recursos, flujos de datos, políticas de seguridad, pipelines CI/CD y monitoreo SRE en tiempo real.',
     },
     {
       number: '04',
-      title: '¿Cómo navego?',
-      text: 'Usa el menú lateral para ir en orden del 1 al 14, o salta directo a lo que necesites desde los accesos rápidos de abajo. Cada sección tiene diagramas visuales para facilitar la comprensión.',
+      title: 'Guía de Navegación',
+      text: 'Explora los 14 módulos temáticos en el menú lateral o accede rápidamente a las secciones principales desde los accesos directos inferiores.',
     },
   ];
 
@@ -108,9 +108,9 @@ function PillarsSection() {
     <section className={styles.pillarSection}>
       <div className="container">
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Antes de Empezar</h2>
+          <h2 className={styles.sectionTitle}>Fundamentos de la Plataforma</h2>
           <p className={styles.sectionSubtitle}>
-            Entiende el contexto general antes de sumergirte en cada sección
+            Visión ejecutiva del ecosistema antes de consultar el detalle técnico
           </p>
         </div>
         <div className={styles.cardsGrid}>
@@ -129,27 +129,27 @@ function PillarsSection() {
 
 function QuickLinksSection() {
   const modules = [
-    { icon: '📋', title: 'Información General', desc: 'Datos del proyecto, regiones y servicios habilitados.', to: '/docs/informacion-general' },
-    { icon: '🏗️', title: 'Arquitectura', desc: 'Cómo están conectados todos los componentes.', to: '/docs/arquitectura' },
-    { icon: '📦', title: 'Inventario', desc: 'Lista completa de servidores, bases de datos y almacenamiento.', to: '/docs/inventario-recursos' },
-    { icon: '🧾', title: 'Facturación Electrónica', desc: 'Cómo funciona la emisión de comprobantes ante SUNAT.', to: '/docs/servicios-componentes/facturador' },
-    { icon: '🛒', title: 'Pedidos', desc: 'El sistema de compras para ferreterías y distribuidores.', to: '/docs/servicios-componentes/pedidos-orquestador' },
-    { icon: '⚙️', title: 'Automatización', desc: 'Flujos automáticos, tareas programadas y envío de correos.', to: '/docs/servicios-componentes/n8n-automatizacion' },
-    { icon: '🗄️', title: 'Bases de Datos', desc: 'PostgreSQL 16 con alta disponibilidad y backups continuos.', to: '/docs/bases-de-datos' },
-    { icon: '🔐', title: 'Seguridad', desc: 'Quién tiene acceso a qué y cómo se protegen las credenciales.', to: '/docs/seguridad-iam' },
-    { icon: '🌐', title: 'Red', desc: 'Dominios, balanceadores de carga y firewall.', to: '/docs/networking' },
-    { icon: '🚀', title: 'Despliegues', desc: 'Cómo se actualiza el código en producción sin interrupciones.', to: '/docs/cicd-despliegues' },
-    { icon: '📊', title: 'Monitoreo', desc: 'Dashboards, alertas y canales de notificación.', to: '/docs/observabilidad' },
-    { icon: '💾', title: 'Backups', desc: 'Estrategia de respaldos y plan de recuperación ante desastres.', to: '/docs/backups-recuperacion' },
+    { icon: '📋', title: 'Información General', desc: 'Identificadores del proyecto GCP, regiones y servicios habilitados.', to: '/docs/informacion-general' },
+    { icon: '🏗️', title: 'Arquitectura', desc: 'Topología de 6 capas, malla gRPC y flujo global de peticiones.', to: '/docs/arquitectura' },
+    { icon: '📦', title: 'Inventario', desc: 'Catálogo de Cloud Run, Compute Engine, Storage y tareas programadas.', to: '/docs/inventario-recursos' },
+    { icon: '🧾', title: 'Facturación Electrónica', desc: 'Generación, firma digital UBL 2.1 y envío de comprobantes a SUNAT.', to: '/docs/servicios-componentes/facturador' },
+    { icon: '🛒', title: 'Orquestador de Pedidos', desc: 'Servicio central con 8 GB RAM que coordina compras transaccionales.', to: '/docs/servicios-componentes/pedidos-orquestador' },
+    { icon: '⚙️', title: 'Automatización & Batch', desc: 'Motor n8n con Vertex AI, job de padrón RUC y cola de emails.', to: '/docs/servicios-componentes/n8n-automatizacion' },
+    { icon: '🗄️', title: 'Bases de Datos', desc: 'PostgreSQL 16 Core y Pedidos con Alta Disponibilidad y PITR.', to: '/docs/bases-de-datos' },
+    { icon: '🔐', title: 'Seguridad e IAM', desc: 'Identidades de servicio, políticas de acceso y Secret Manager.', to: '/docs/seguridad-iam' },
+    { icon: '🌐', title: 'Red y Conectividad', desc: 'Cloud DNS, balanceadores HTTPS, Direct VPC Egress y firewall.', to: '/docs/networking' },
+    { icon: '🚀', title: 'Despliegues CI/CD', desc: 'Pipelines Azure DevOps, Zero-Downtime y rollback en 5 segundos.', to: '/docs/cicd-despliegues' },
+    { icon: '📊', title: 'Monitoreo & SRE', desc: 'Dashboard SLO 99.5%, Error Budget, alertas críticas y logs.', to: '/docs/observabilidad' },
+    { icon: '💾', title: 'Backups y DRP', desc: 'Estrategia de 3 capas de respaldo, RPO < 1m y plan de contingencia.', to: '/docs/backups-recuperacion' },
   ];
 
   return (
     <section className={styles.navModulesSection}>
       <div className="container">
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Acceso Rápido</h2>
+          <h2 className={styles.sectionTitle}>Acceso Rápido por Módulo</h2>
           <p className={styles.sectionSubtitle}>
-            Salta directamente a la sección que necesites
+            Navega directamente al componente que necesitas consultar
           </p>
         </div>
         <div className={styles.moduleGrid}>
@@ -174,7 +174,7 @@ export default function Home() {
   return (
     <Layout
       title={`${siteConfig.title} | Documentación Oficial`}
-      description="Documentación de producción del ecosistema Bizner en Google Cloud Platform">
+      description="Documentación oficial de producción del ecosistema Bizner en Google Cloud Platform">
       <HomepageHeader />
       <main>
         <StatsBar />

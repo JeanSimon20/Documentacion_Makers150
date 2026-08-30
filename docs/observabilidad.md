@@ -1,76 +1,73 @@
 ---
 id: observabilidad
-title: Monitoreo y Alertas
-sidebar_label: 9. Observabilidad
-description: Cómo se vigila la salud de la plataforma, qué métricas se monitorean y a quién se notifica cuando algo falla.
+title: Monitoreo y Observabilidad
+sidebar_label: 9. Monitoreo y Alertas
+description: Monitoreo SRE de la plataforma, SLOs del 99.5%, gestión de Error Budget, políticas de alerta críticas y logs en vivo.
 ---
 
-# Monitoreo y Alertas
+# Monitoreo y Observabilidad
 
-Bizner tiene un sistema de vigilancia que monitorea constantemente la salud de todos los servicios y bases de datos. Si algo se sale de lo normal, envía alertas automáticas al equipo.
-
----
-
-## 1. Dashboard Principal
-
-El tablero **"BIZNER - GENERAL"** muestra en tiempo real:
-
-- ⚡ **Rendimiento de servicios** — Cuántas instancias están activas, tiempo de respuesta y volumen de peticiones
-- 💚 **Estado de bases de datos** — Si están funcionando o caídas
-- 💽 **Uso de disco** — Porcentaje ocupado (alerta en 75% y 85%)
-- 🧠 **CPU y Memoria** — Utilización para detectar cuellos de botella
-- 📈 **Transacciones por segundo** — Cuántas operaciones están procesando las bases de datos
+El ecosistema Bizner implementa prácticas de ingeniería de confiabilidad del sitio (**SRE**) mediante **Google Cloud Monitoring** y telemetría avanzada para asegurar alta disponibilidad y rápida respuesta ante incidentes.
 
 ---
 
-## 2. Sistema de Alertas
+## 1. Tablero Central de Control (Dashboard "BIZNER - GENERAL")
 
-El proyecto tiene **más de 45 alertas configuradas** que se activan automáticamente cuando algo supera los umbrales normales:
+El dashboard unificado de producción supervisa en tiempo real los cuatro pilares dorados del monitoreo:
+
+```mermaid
+flowchart LR
+    subgraph Dashboard["📊 Dashboard: BIZNER - GENERAL"]
+        SLO["🎯 SLOs & Error Budget\n(Objetivo: 99.5%)"]
+        Lat["⏱️ Latencia P95\n(Tiempo de respuesta)"]
+        Sat["🧠 Saturación\n(CPU, Memoria, Conexiones)"]
+        Err["🔥 Errores en Vivo\n(Logs severity >= ERROR)"]
+    end
+```
+
+### 🎯 Compromiso de Nivel de Servicio (SLO 99.5%)
+* **SLO Objetivo**: **99.5% de peticiones exitosas** en ventanas móviles de 30 días (`bizner-availability-30d`).
+* **Presupuesto de Errores (Error Budget)**: Monitoreado mediante `select_slo_budget_fraction`. Si el margen desciende hacia 0, indica riesgo de incumplimiento contractual.
+* **Tasa de Quema (Burn Rate)**: Si el indicador supera el valor **`1.0`**, el sistema alerta que el presupuesto de errores se está consumiendo a una velocidad peligrosa para la ventana de tiempo.
+
+### 📈 Métricas Clave de Cómputo y Base de Datos
+- **Cloud Run**: Conteo de instancias activas por servicio, latencia P95 de arranque (*cold start*), tasa de CPU/Memoria y tiempo facturable.
+- **Cloud SQL**: Conexiones activas concurrentes, operaciones de lectura/escritura en disco por segundo y tasa de transacciones por segundo (TPS).
+- **Consola de Errores en Vivo**: Transmisión en tiempo real de logs con severidad `ERROR` o `CRITICAL` originados en cualquier contenedor.
+
+---
+
+## 2. Políticas de Alerta Activas en Producción
+
+El proyecto cuenta con una biblioteca de ~90 políticas preconfiguradas, de las cuales **5 alertas de alta severidad están permanentemente activadas (ENABLED)** para guardia 24/7:
+
+| Alerta Activa | Tipo de Umbral | Ventana | Severidad | Acción Requerida |
+| :--- | :--- | :--- | :--- | :--- |
+| **`[CRITICAL] High Error Rate 5xx > 2%`** | Tasa de errores HTTP 5xx sobre el total | 5 min | 🚨 **Crítica** | Revisar logs del microservicio afectado |
+| **`[CRITICAL] Cloud SQL Connection Pool Saturation`** | Conexiones concurrentes > 160 backends | 5 min | 🚨 **Crítica** | Verificar fugas de conexión en pools |
+| **`[CRITICAL] Uptime Check Failure - Integrador Back`** | Fallo en prueba de disponibilidad sintética | Inmediato | 🚨 **Crítica** | Reiniciar o escalar contenedor del Integrador |
+| **`[WARNING] Latencia P95 Degradada > 2.5s`** | Percentil 95 de respuesta > 2500 ms | 10 min | ⚠️ **Alta** | Investigar cuellos de botella en consultas SQL |
+| **`[WARNING] Cloud SQL High CPU Utilization > 85%`** | Uso sostenido de CPU en PostgreSQL | 10 min | ⚠️ **Alta** | Analizar queries lentas con Query Insights |
+
+:::info Biblioteca de Políticas en Standby
+Existen políticas de monitoreo granular por microservicio individual (ej: CPU > 80%, WebSockets > 600 conexiones, latencia > 4000ms) listas para ser habilitadas durante campañas de alto tráfico o ventanas promocionales.
+:::
+
+---
+
+## 3. Canales de Notificación y Escalabilidad de Incidentes
+
+Cuando un umbral supera los valores de guardia, el sistema despacha alertas automáticas por múltiples vías:
 
 ```mermaid
 flowchart TD
-    subgraph MetricSources["📊 Fuentes"]
-        SQL["Bases de Datos"]
-        CR["43 Servicios Cloud Run"]
-    end
-
-    subgraph Policies["⚠️ Alertas"]
-        P_CPU["CPU alta"]
-        P_MEM["Memoria alta"]
-        P_CONN["Muchas conexiones"]
-        P_LAT["Latencia elevada"]
-        P_WS["WebSockets saturados"]
-        P_SCALE["Escalamiento inusual"]
-    end
-
-    subgraph Channels["📢 Notificación"]
-        Slack1["Slack: #alertas-devops"]
-        Slack2["Slack: #developers"]
-        Emails["Correos de guardia"]
-    end
-
-    SQL --> P_CPU & P_MEM & P_CONN
-    CR --> P_CPU & P_MEM & P_LAT & P_WS & P_SCALE
-
-    P_CPU & P_MEM & P_CONN & P_LAT & P_WS & P_SCALE --> Channels
+    Incident["⚠️ Incidente Detectado"] --> Router["Notification Dispatcher"]
+    
+    Router --> Slack_DevOps["💬 Slack: #alertas-devops\n(Ingeniería & Infraestructura)"]
+    Router --> Slack_Devs["💬 Slack: #developers\n(Equipo de Desarrollo)"]
+    Router --> Email_OnCall["📧 Email: DevSecOps On-Call\n(Guardia 24/7)"]
 ```
 
-### Umbrales configurados
-
-| ¿Qué se vigila? | Niveles de alerta | Severidad |
-| :--- | :--- | :--- |
-| **CPU de bases de datos** | 70% → 80% → 90% → 100% | Escalonada |
-| **Memoria de bases de datos** | 70% → 85% | Alta / Crítica |
-| **Conexiones simultáneas** | 100 → 150 → 200 → 250 | Alta / Crítica |
-| **Latencia del Facturador** | Más de 4 segundos | Crítica |
-| **WebSockets concurrentes** | Más de 600 / Más de 999 | Alta |
-| **Instancias activas** | 2.5 → 3.5 → 4.5 promedio sostenido | Informativa / Alta |
-
----
-
-## 3. ¿A Quién se Notifica?
-
-Cuando una alerta se activa, se avisa inmediatamente por:
-
-- 💬 **Slack** — Canales `#alertas-devops` (Infraestructura) y `#developers` (Desarrollo)
-- 📧 **Correo** — Equipo DevSecOps y líderes técnicos de guardia
+1. **Slack `#alertas-devops`**: Notificaciones técnicas con enlace directo al gráfico de la métrica y logs correlacionados.
+2. **Slack `#developers`**: Alertas de errores de aplicación 5xx y fallas en endpoints de negocio.
+3. **Correos de Guardia**: Notificaciones de escalamiento para incidentes de severidad crítica.

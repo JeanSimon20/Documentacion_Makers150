@@ -1,92 +1,111 @@
 ---
 id: networking
 title: Red e Infraestructura de Conectividad
-sidebar_label: 7. Networking
-description: Cómo fluye el tráfico desde los usuarios hasta los servicios y bases de datos, incluyendo DNS, balanceadores y firewall.
+sidebar_label: 7. Red y Conectividad
+description: Topología de red, enrutamiento DNS, balanceadores de carga HTTPS, Direct VPC Egress y reglas de firewall.
 ---
 
 # Red e Infraestructura de Conectividad
 
-Esta sección explica cómo se conecta todo: desde que un usuario abre la app hasta que la petición llega al servicio correcto y a la base de datos.
+Esta sección detalla cómo fluye el tráfico de red en Bizner: desde las peticiones de los usuarios en internet hasta la comunicación privada entre contenedores y bases de datos.
 
 ---
 
-## 1. Flujo del Tráfico
+## 1. Topología de Red Global
 
 ```mermaid
 flowchart TD
-    subgraph Internet["🌐 Internet"]
-        User["Usuarios Web / Móviles"]
-        PBI["PowerBI"]
+    subgraph Internet["🌐 Tráfico Externo"]
+        User["Usuarios Web & Apps"]
+        PBI["Servicio PowerBI"]
     end
 
-    subgraph Perimetro["🛡️ Perímetro de Red"]
+    subgraph Perimetro["🛡️ Capa Perimetral & DNS"]
         DNS["Cloud DNS: bizner.ai"]
-        CDN_LB["Balanceador Global + CDN"]
-        Reg_LB["Balanceador Regional\nus-east1"]
+        LB_Global["Global HTTPS LB + CDN\n(136.68.127.76)"]
+        LB_Reg["Regional HTTPS LB\n(34.23.203.92 - us-east1)"]
     end
 
-    subgraph VPC_Local["🔒 Red Privada"]
-        Proxy_Subnet["Subred del Balanceador\n(10.0.0.0/24)"]
-        VM_PBI["VM Proxy PowerBI\n(puertos 5432/5433)"]
-        VM_DD["VM Datadog"]
-        Direct_Egress["Salida directa de contenedores\n(10.142.15.x)"]
+    subgraph VPC_Local["🔒 Red Local (default)"]
+        Subnet_LB["Subred Balanceador Proxy\n(10.0.0.0/24)"]
+        VM_PBI["VM Proxy PowerBI\n(10.142.0.66:5432/5433)"]
+        VM_DD["VM Datadog DBM\n(10.142.0.80)"]
+        Direct_Egress["Direct VPC Egress\n(Rango 10.142.15.x)"]
     end
 
-    subgraph CloudRun_Layer["☁️ Cloud Run"]
-        CR_Services["43 Servicios"]
+    subgraph CloudRun_Layer["☁️ Cómputo Serverless"]
+        CR_Services["43 Servicios Cloud Run\n(Frontends & Microservicios)"]
     end
 
-    subgraph Shared_VPC["🏢 Red Corporativa"]
-        SQL_Core[("Cloud SQL Core")]
-        SQL_Pedidos[("Cloud SQL Pedidos")]
+    subgraph Shared_VPC["🏢 Red Corporativa (pe-makers150-networking-host)"]
+        SQL_Core[("Cloud SQL Core\nIP Privada: 192.168.4.11")]
+        SQL_Pedidos[("Cloud SQL Pedidos\nIP Privada PSA")]
     end
 
     User --> DNS
-    DNS --> CDN_LB & Reg_LB
-    Reg_LB --> Proxy_Subnet --> CR_Services
+    DNS --> LB_Global & LB_Reg
+    LB_Reg --> Subnet_LB --> CR_Services
+    LB_Global -->|Cache CDN| GCS[("GCS GeoJSON")]
+
     CR_Services --> Direct_Egress
-    CR_Services -->|Conexión privada| SQL_Core & SQL_Pedidos
-    PBI -->|Firewall: allow-pbi| VM_PBI --> SQL_Core & SQL_Pedidos
+    Direct_Egress -->|Fibra Privada PSA| SQL_Core & SQL_Pedidos
+
+    PBI -->|Firewall allow-pbi| VM_PBI --> SQL_Core & SQL_Pedidos
     VM_DD --> SQL_Core & SQL_Pedidos
 ```
 
 ---
 
-## 2. Componentes Principales
+## 2. Gestión de Dominios (Cloud DNS: `bizner.ai`)
 
-### 🌐 DNS (`bizner.ai`)
+La zona pública administrada `bizner-prd-zone` enruta el tráfico hacia las IPs correspondientes:
 
-El dominio `bizner.ai` apunta a los balanceadores de carga:
-
-| Subdominio | IP | Destino |
-| :--- | :--- | :--- |
-| `facturador.bizner.ai` | `34.23.203.92` | Balanceador Regional |
-| `cuaderno.bizner.ai` | `34.23.203.92` | Balanceador Regional |
-| `micuenta.bizner.ai` | `34.23.203.92` | Balanceador Regional |
-| `distribuidores.bizner.ai` | `34.23.203.92` | Balanceador Regional |
-| `cdn.bizner.ai` | `136.68.127.76` | Balanceador Global + CDN |
-
-### ⚖️ Balanceadores de Carga
-
-- **Regional** (`34.23.203.92`) — Recibe todo el tráfico web y API. Usa certificado SSL de Google (`bizner-cert`) y enruta a los contenedores Cloud Run.
-
-- **Global** (`136.68.127.76`) — Cachea y distribuye archivos estáticos pesados (polígonos GeoJSON) a través de Cloud CDN.
-
-### 🔌 Conexión de Cloud Run a la Red
-
-Los microservicios usan **Direct VPC Egress**, una tecnología moderna que les permite comunicarse con la red privada directamente (sin máquinas intermedias), logrando menor latencia y menor costo.
-
-### 🏢 Red Corporativa (Shared VPC)
-
-El proyecto de Bizner es un *Service Project* conectado a la red central de `pe-makers150-networking-host`. Esto permite que las bases de datos se comuniquen por IPs privadas sin exponerse a internet.
+| Nombre de Dominio | Tipo | Destino / IP | Servicio que Responde |
+| :--- | :--- | :--- | :--- |
+| `facturador.bizner.ai` | A | `34.23.203.92` | Balanceador Regional → `facturador-frontend` |
+| `cuaderno.bizner.ai` | A | `34.23.203.92` | Balanceador Regional → `cuaderno-frontend` |
+| `micuenta.bizner.ai` | A | `34.23.203.92` | Balanceador Regional → `integrador-frontend` |
+| `distribuidores.bizner.ai` | A | `34.23.203.92` | Balanceador Regional → Backend por defecto |
+| `cdn.bizner.ai` | A | `136.68.127.76` | Balanceador Global + Cloud CDN (Archivos GeoJSON) |
+| `pedidos.bizner.ai` | A | `35.211.193.10` | Portal web principal de Pedidos |
+| `bizner.ai` | A | `35.211.193.10` | Sitio institucional principal |
 
 ---
 
-## 3. Reglas de Firewall
+## 3. Balanceadores de Carga y Enrutamiento
 
-| Regla | ¿Qué permite? | Origen → Destino |
-| :--- | :--- | :--- |
-| `allow-pbi-to-cloudsql-proxy` | Conexión de PowerBI a las bases de datos | IPs de PowerBI → VM Proxy (puertos 5432, 5433) |
-| `dd-fw-rule` | Administración de la VM de Datadog | IPs corporativas → VM Datadog (SSH puerto 22) |
-| `allow-proxy-to-backends` | Tráfico del balanceador a los contenedores | Subred 10.0.0.0/24 → Cloud Run |
+### ⚖️ Balanceador Regional HTTPS (`lb-frontend-bizner-prd`)
+- **Dirección IP**: `34.23.203.92` (Región `us-east1`)
+- **Certificado SSL**: Gestionado por Google (`bizner-cert`)
+- **Subred Proxy Dedicada**: `10.0.0.0/24` (`subred-lb-bizner-prd`)
+- **Mapa de URLs (`url-map`)**:
+  - `host: facturador.bizner.ai` ➔ Backend Service `facturador-frontend`
+  - `host: cuaderno.bizner.ai` ➔ Backend Service `cuaderno-frontend`
+  - `host: micuenta.bizner.ai` ➔ Backend Service `integrador-frontend`
+
+### 🌍 Balanceador Global con CDN (`bizner-cdn-geojson-urlmap-prd`)
+- **Dirección IP Anycast**: `136.68.127.76`
+- **Backend**: Bucket `bizner-cdn-geojson-backend-prd`
+- **Función**: Almacena en caché de borde (*Edge Cache*) los polígonos y mapas vectoriales GeoJSON para que las apps móviles descarguen zonas de entrega en milisegundos.
+
+---
+
+## 4. Conectividad Interna: Direct VPC Egress & Shared VPC
+
+- **Direct VPC Egress**: Todos los microservicios Cloud Run se comunican directamente con la VPC asignando interfaces de red internas (`10.142.15.x`). Esto elimina la necesidad de Serverless VPC Access Connectors tradicionales, reduciendo la latencia intra-cluster y los costos operativos de máquinas puente.
+- **Shared VPC (Host Corporativo)**: El proyecto productivo `pe-makers150-prd-bizner-gcp` está conectado al host `pe-makers150-networking-host`. La comunicación hacia las bases de datos PostgreSQL viaja a través del túnel de **Private Services Access (PSA)** usando direcciones privadas (ej: `192.168.4.11`), sin transitar por internet.
+
+---
+
+## 5. Reglas de Firewall
+
+| Nombre de Regla | Dirección | Puertos / Protocolo | Origen Real | Destino / Target |
+| :--- | :--- | :--- | :--- | :--- |
+| `allow-pbi-to-cloudsql-proxy` | INGRESS | TCP 5432, 5433 | `0.0.0.0/0` | Tag: `cloudsql-proxy-pbi` |
+| `dd-fw-rule` | INGRESS | TCP 22 (SSH) | `0.0.0.0/0` | Todas las instancias |
+| `default-allow-https` | INGRESS | TCP 443 | `0.0.0.0/0` | Tag: `https-server` |
+| `default-allow-http` | INGRESS | TCP 80 | `0.0.0.0/0` | Tag: `http-server` |
+
+:::warning Recomendación de Seguridad DevSecOps
+La regla `allow-pbi-to-cloudsql-proxy` tiene como origen `0.0.0.0/0` protegido por la autenticación del Cloud SQL Proxy. Como buena práctica de hardening, se recomienda restringir el rango de IPs de origen exclusivamente al bloque de IPs públicas oficiales del servicio de PowerBI Service en Azure / Microsoft 365.
+:::

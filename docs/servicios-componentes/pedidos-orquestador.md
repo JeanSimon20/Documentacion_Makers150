@@ -2,87 +2,88 @@
 id: pedidos-orquestador
 title: Orquestador de Pedidos
 sidebar_label: Orquestador de Pedidos
-description: El servicio central que coordina todas las compras en el marketplace de Bizner Pedidos.
+description: Servicio central transaccional que coordina las compras masivas en el marketplace de Bizner Pedidos.
 ---
 
 # Orquestador de Pedidos
 
-El **Orquestador** es el servicio central del marketplace de Bizner Pedidos. Cuando alguien hace una compra, este servicio se encarga de coordinar todo: validar la identidad, verificar stock, revisar crédito, registrar la orden y enviar la confirmación.
+El **Orquestador** (`bizner-pedidos-njs-back-order-prd`) es el núcleo transaccional del marketplace de Bizner Pedidos. Coordina todas las fases de una compra: autenticación del ferretero, reserva de stock, validación de líneas de crédito comercial, cálculo de fletes por zonificación y registro final de la orden.
 
 ---
 
-## 1. Datos del Servicio
+## 1. Ficha Técnica del Servicio
 
-| Dato | Valor |
+| Parámetro | Configuración en Google Cloud |
 | :--- | :--- |
-| **Nombre** | `bizner-pedidos-njs-back-order-prd` |
-| **Tipo** | Cloud Run (contenedor serverless) |
-| **Lenguaje** | Node.js (REST + gRPC) |
-| **Región** | `us-east1` |
-| **Recursos** | **2 vCPU / 8 GB RAM** (el más potente de la plataforma) |
-| **Instancias** | Mínimo 1 siempre activa, máximo 8 |
-| **Seguridad** | reCAPTCHA Enterprise contra bots |
+| **Nombre del Servicio** | `bizner-pedidos-njs-back-order-prd` (REST) / `...order-prd-grpc` (gRPC) |
+| **Tipo de Cómputo** | Cloud Run (Contenedor Serverless en `us-east1`) |
+| **Asignación de Recursos** | **2 vCPU / 8 GB RAM** (Máxima capacidad asignada en el cluster) |
+| **Concurrencia y Escalamiento** | Escalamiento elástico de 1 a 8 instancias concurrentes |
+| **Mecanismo de Protección** | Integración con **reCAPTCHA Enterprise** para mitigación de bots y compras masivas abusivas |
 
-:::note ¿Por qué siempre hay 1 instancia activa?
-Para eliminar el "cold start" — que la primera petición no tenga que esperar a que se levante un contenedor desde cero.
+:::note ¿Por qué requiere 8 GB de RAM y 2 vCPU?
+El Orquestador mantiene múltiples conexiones gRPC abiertas simultáneamente con los 11 microservicios satélite durante cada transacción de compra y procesa transformaciones complejas de cotizaciones con cientos de SKUs en memoria.
 :::
 
 ---
 
-## 2. Flujo de una Compra
+## 2. Flujo Transaccional de Compra
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Comprador as Ferretero (App/Web)
-    participant Order as Orquestador
-    participant Auth as Autenticación
-    participant Prod as Productos
-    participant Cust as Clientes
-    participant DB as Base de Datos
-    participant FS as Cola de Correos
+    actor Comprador as Ferretero (App / Web)
+    participant Order as Orquestador (8 GB RAM)
+    participant Auth as Auth (:5000 gRPC)
+    participant Prod as Productos (:5000 gRPC)
+    participant Cust as Clientes (:5000 gRPC)
+    participant DB as Cloud SQL Pedidos (HA)
+    participant FS as Firestore (Cola Mail)
 
-    Comprador->>Order: Solicita checkout
-    Order->>Auth: ¿Token válido?
-    Auth-->>Order: Sí, usuario verificado
+    Comprador->>Order: Inicia proceso de Checkout
+    Order->>Auth: Valida token JWT y permisos
+    Auth-->>Order: Identidad verificada ✅
     
-    par Validación en paralelo
-        Order->>Prod: ¿Hay stock suficiente?
-        Prod-->>Order: Stock reservado ✅
-        Order->>Cust: ¿Tiene crédito aprobado?
-        Cust-->>Order: Crédito OK ✅
+    par Validación Concurrente de Negocio
+        Order->>Prod: Verifica disponibilidad y reserva inventario
+        Prod-->>Order: Stock reservado con éxito ✅
+        Order->>Cust: Valida límite de crédito comercial y estado RUC
+        Cust-->>Order: Crédito aprobado ✅
     end
 
-    Order->>DB: Registra la orden
-    Order->>FS: Encola correo de confirmación
-    Note over FS: Se dispara el envío automático
-    Order-->>Comprador: Pedido confirmado 🎉
+    Order->>DB: Inserta orden y detalle transaccional
+    Order->>FS: Encola notificación de confirmación
+    Note over FS: Cloud Function procesa el envío vía SendGrid
+    Order-->>Comprador: Transacción completada exitosamente 🎉
 ```
 
 ---
 
-## 3. Servicios con los que se Comunica
+## 3. Coordinación con la Malla de Microservicios
 
-El orquestador consulta en tiempo real a **11 microservicios** usando gRPC:
+El Orquestador no almacena catálogos ni gestiona usuarios directamente. Para cada orden, se comunica mediante **gRPC binario en puerto `5000`** con los **11 microservicios satélite** especializados:
 
-| Servicio | ¿Qué consulta? |
-| :--- | :--- |
-| 🔑 **Autenticación** | Verifica identidad y permisos del usuario |
-| 📦 **Productos** | Precios, stock y unidades de embalaje |
-| 🛒 **Carritos** | Persiste y limpia carritos activos |
-| 👤 **Clientes** | Datos fiscales, RUC y líneas de crédito |
-| 🏪 **Sucursales** | Tienda despachadora y tiempos de entrega |
-| 📍 **Zonas** | Polígonos de reparto y cálculo de fletes |
-| 🏢 **Empresas** | Datos de la empresa distribuidora |
-| 🎯 **Marketing** | Cupones y promociones activas |
-| 📋 **Datos maestros** | Monedas, ubigeos y parámetros |
-| 🔔 **Notificaciones** | Alertas push móviles |
-| 👥 **Usuarios** | Auditoría de operadores |
+- 🔑 **Autenticación** (`auth`) — Validación de sesiones y firmas JWT.
+- 📦 **Productos** (`product`) — Disponibilidad de stock y precios mayoristas.
+- 🛒 **Carritos** (`cart`) — Limpieza y consolidación del carrito activo.
+- 👤 **Clientes** (`customer`) — Evaluación de riesgo y condiciones crediticias.
+- 🏪 **Sucursales** (`store`) — Determinación del almacén de despacho.
+- 📍 **Zonas** (`zone`) — Polígonos de reparto y tarificación de flete.
+- 🏢 **Empresas** (`company`) — Reglas comerciales del distribuidor mayorista.
+- 🎯 **Marketing** (`marketing`) — Aplicación de cupones y descuentos.
+- 📋 **Datos Maestros** (`common-data`) — Unidades de medida y tipos de cambio.
+- 🔔 **Notificaciones** (`notification`) — Despacho de alertas push móviles.
+- 👥 **Usuarios** (`user`) — Registro de auditoría del comprador.
+
+:::tip Documentación de los Microservicios Satélite
+Para consultar los esquemas de bases de datos, asignación de CPU/RAM y puertos de cada microservicio, consulta la guía completa:  
+👉 **[Catálogo de Microservicios de Pedidos](/docs/servicios-componentes/microservicios-pedidos)**.
+:::
 
 ---
 
-## 4. Almacenamiento
+## 4. Persistencia y Almacenamiento
 
-- **Base de datos:** `order` en la instancia de Cloud SQL Pedidos (Alta Disponibilidad)
-- **Caché:** Redis para acelerar consultas frecuentes y manejar concurrencia
-- **Cola de correos:** Firestore para desacoplar el envío de emails transaccionales
+- **Base de Datos Principal**: Esquema `order` alojado en la instancia `pe-makers150-pg-bizner-pedidos-prd` (PostgreSQL 16 con **Alta Disponibilidad Regional y PITR**).
+- **Caché en Memoria**: Redis para acelerar la validación de cotizaciones recurrentes.
+- **Cola Transaccional**: Colección dedicada en Firestore para desacoplar el envío de correos y webhooks de confirmación.
